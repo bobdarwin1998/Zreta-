@@ -1,0 +1,190 @@
+name: Build & Download Android APK
+
+on:
+  push:
+    branches:
+      - main
+      - master
+    tags:
+      - "v*"
+  pull_request:
+    branches:
+      - main
+      - master
+  workflow_dispatch:
+    inputs:
+      build_type:
+        description: "APK build variant (release requires KEYSTORE_BASE64, STORE_PASSWORD, and KEY_PASSWORD secrets)"
+        required: true
+        default: "debug"
+        type: choice
+        options:
+          - debug
+          - release
+      publish_release:
+        description: "Publish a GitHub Release with direct APK download link"
+        required: false
+        default: false
+        type: boolean
+      release_tag:
+        description: "Optional release tag (e.g. v1.0.0). Defaults to v1.0.<run_number>"
+        required: false
+        default: ""
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-apk:
+    name: Build Zreta's Mars APK
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Accept Android SDK licenses
+        run: yes | sdkmanager --licenses >/dev/null 2>&1 || true
+
+      - name: Prepare signing keystore
+        id: keystore
+        env:
+          INPUT_BUILD_TYPE: ${{ inputs.build_type || 'debug' }}
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          if [ -f "debug.keystore.base64" ] && [ -s "debug.keystore.base64" ]; then
+            tr -d '\r\n' < debug.keystore.base64 | base64 --decode > debug.keystore
+          elif [ ! -f "debug.keystore" ]; then
+            keytool -genkeypair -v \
+              -keystore debug.keystore \
+              -storepass android \
+              -alias androiddebugkey \
+              -keypass android \
+              -keyalg RSA \
+              -keysize 2048 \
+              -validity 10000 \
+              -dname "CN=Android Debug,O=Android,C=US"
+          fi
+
+          VARIANT="debug"
+          if [ "$INPUT_BUILD_TYPE" = "release" ] && [ -n "$KEYSTORE_BASE64" ] && [ -n "$STORE_PASSWORD" ] && [ -n "$KEY_PASSWORD" ]; then
+            printf '%s' "$KEYSTORE_BASE64" | tr -d '\r\n' | base64 --decode > my-upload-key.jks
+            VARIANT="release"
+          elif [ "$INPUT_BUILD_TYPE" = "release" ]; then
+            echo "::warning::Release signing secrets not configured; falling back to debug APK."
+          fi
+          echo "variant=$VARIANT" >> "$GITHUB_OUTPUT"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Grant execute permission for gradlew
+        run: chmod +x ./gradlew
+
+      - name: Build APK
+        id: build
+        env:
+          VARIANT: ${{ steps.keystore.outputs.variant }}
+          KEYSTORE_PATH: ${{ github.workspace }}/my-upload-key.jks
+          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          if [ "$VARIANT" = "release" ]; then
+            ./gradlew :app:assembleRelease --stacktrace
+            APK_SRC=$(find app/build/outputs/apk/release -name "*.apk" | head -n 1)
+          else
+            ./gradlew :app:assembleDebug --stacktrace
+            APK_SRC=$(find app/build/outputs/apk/debug -name "*.apk" | head -n 1)
+          fi
+
+          if [ -z "$APK_SRC" ] || [ ! -f "$APK_SRC" ]; then
+            echo "::error::Built APK file not found."
+            exit 1
+          fi
+
+          OUT_DIR="dist-apk"
+          mkdir -p "$OUT_DIR"
+          APK_NAME="ZretasMars-${VARIANT}-build${GITHUB_RUN_NUMBER}.apk"
+          cp "$APK_SRC" "${OUT_DIR}/${APK_NAME}"
+          sha256sum "${OUT_DIR}/${APK_NAME}" > "${OUT_DIR}/${APK_NAME}.sha256"
+
+          echo "apk_path=${OUT_DIR}/${APK_NAME}" >> "$GITHUB_OUTPUT"
+          echo "apk_name=${APK_NAME}" >> "$GITHUB_OUTPUT"
+          echo "sha_path=${OUT_DIR}/${APK_NAME}.sha256" >> "$GITHUB_OUTPUT"
+
+      - name: Upload downloadable APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: zretas-mars-${{ steps.keystore.outputs.variant }}-apk
+          path: |
+            ${{ steps.build.outputs.apk_path }}
+            ${{ steps.build.outputs.sha_path }}
+          retention-days: 30
+          if-no-files-found: error
+
+      - name: Publish GitHub Release with APK
+        if: >-
+          github.event_name != 'pull_request' &&
+          (startsWith(github.ref, 'refs/tags/v') || inputs.publish_release == true)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+          INPUT_TAG: ${{ inputs.release_tag }}
+          RUN_NUMBER: ${{ github.run_number }}
+          VARIANT: ${{ steps.keystore.outputs.variant }}
+          APK_PATH: ${{ steps.build.outputs.apk_path }}
+          SHA_PATH: ${{ steps.build.outputs.sha_path }}
+          APK_NAME: ${{ steps.build.outputs.apk_name }}
+        run: |
+          if [ "$REF_TYPE" = "tag" ]; then
+            TAG="$REF_NAME"
+          elif [ -n "$INPUT_TAG" ]; then
+            TAG="$INPUT_TAG"
+          else
+            TAG="v1.0.${RUN_NUMBER}"
+          fi
+
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$APK_PATH" "$SHA_PATH" --clobber
+          else
+            gh release create "$TAG" "$APK_PATH" "$SHA_PATH" \
+              --title "Zreta's Mars Adventure ${TAG}" \
+              --notes "Automated Android APK build (${VARIANT}). Download \`${APK_NAME}\` below to install on your Android device." \
+              --generate-notes
+          fi
+
+      - name: Write download instructions to summary
+        env:
+          APK_NAME: ${{ steps.build.outputs.apk_name }}
+          VARIANT: ${{ steps.keystore.outputs.variant }}
+          REPO: ${{ github.repository }}
+        run: |
+          {
+            echo "## Zreta's Mars Adventure — APK Ready"
+            echo ""
+            echo "- **Variant:** \`${VARIANT}\`"
+            echo "- **File:** \`${APK_NAME}\`"
+            echo "- **Download Artifact:** Open the **Artifacts** section at the bottom of this workflow run and click **\`zretas-mars-${VARIANT}-apk\`**."
+            echo "- **Direct Release Downloads:** Push a version tag (e.g. \`v1.0.0\`) or run this workflow manually with **Publish a GitHub Release** checked to attach the APK on https://github.com/${REPO}/releases."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Clean up temporary release keystore
+        if: always()
+        run: rm -f my-upload-key.jks
