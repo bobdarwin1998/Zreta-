@@ -5,6 +5,7 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
@@ -31,6 +32,7 @@ class ProgressDataStore(private val context: Context) {
         val SHIP_REPAIR_TIER = intPreferencesKey("ship_repair_tier")
         val SOUND_ENABLED = booleanPreferencesKey("sound_enabled")
         val AUTO_AIM_ENABLED = booleanPreferencesKey("auto_aim_enabled")
+        val JOYSTICK_SENSITIVITY = floatPreferencesKey("joystick_sensitivity")
         val DIFFICULTY = stringPreferencesKey("difficulty")
         val HAS_SEEN_INTRO = booleanPreferencesKey("has_seen_intro")
 
@@ -66,6 +68,7 @@ class ProgressDataStore(private val context: Context) {
                 shipRepairTier = prefs[Keys.SHIP_REPAIR_TIER] ?: 0,
                 soundEnabled = prefs[Keys.SOUND_ENABLED] ?: true,
                 autoAimEnabled = prefs[Keys.AUTO_AIM_ENABLED] ?: false,
+                joystickSensitivity = (prefs[Keys.JOYSTICK_SENSITIVITY] ?: 0.75f).coerceIn(0.35f, 1.40f),
                 difficulty = difficulty,
                 hasSeenIntro = prefs[Keys.HAS_SEEN_INTRO] ?: false
             )
@@ -81,6 +84,11 @@ class ProgressDataStore(private val context: Context) {
 
     suspend fun setAutoAimEnabled(enabled: Boolean) {
         context.zretaDataStore.edit { it[Keys.AUTO_AIM_ENABLED] = enabled }
+    }
+
+    suspend fun setJoystickSensitivity(sensitivity: Float) {
+        val clamped = sensitivity.coerceIn(0.35f, 1.40f)
+        context.zretaDataStore.edit { it[Keys.JOYSTICK_SENSITIVITY] = clamped }
     }
 
     suspend fun setDifficulty(difficulty: Difficulty) {

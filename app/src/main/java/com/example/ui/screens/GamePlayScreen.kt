@@ -1,11 +1,17 @@
 package com.example.ui.screens
 
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
+import android.content.pm.ActivityInfo
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -44,8 +50,10 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -57,6 +65,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -72,6 +81,7 @@ import com.example.game.HudSnapshot
 import com.example.game.MarsCanvasRenderer
 import com.example.game.MarsGameEngine
 import com.example.ui.components.CompactTacticalRadar
+import com.example.ui.components.JoystickSensitivityControl
 import com.example.ui.components.MiniMilitiaJoystick
 import com.example.ui.components.RetroActionButton
 import com.example.ui.components.SegmentedGaugeBar
@@ -88,6 +98,12 @@ import com.example.ui.theme.SanctuaryEmerald
 import com.example.ui.theme.SolarAmber
 import com.example.ui.theme.SolarGold
 
+private tailrec fun Context.findActivity(): Activity? = when (this) {
+    is Activity -> this
+    is ContextWrapper -> baseContext.findActivity()
+    else -> null
+}
+
 private class MutableInputHolder {
     var moveX = 0f
     var moveY = 0f
@@ -96,6 +112,7 @@ private class MutableInputHolder {
     var aimActive = false
     var fireHeld = false
     var autoAim = false
+    var joystickSensitivity = 0.75f
 
     fun snapshot() = ControlInput(
         moveX = moveX,
@@ -104,7 +121,8 @@ private class MutableInputHolder {
         aimY = aimY,
         aimActive = aimActive,
         fireHeld = fireHeld,
-        autoAimEnabled = autoAim
+        autoAimEnabled = autoAim,
+        joystickSensitivity = joystickSensitivity
     )
 }
 
@@ -117,18 +135,34 @@ fun GamePlayScreen(
     soundEngine: RetroSoundEngine,
     onToggleSound: () -> Unit,
     onToggleAutoAim: () -> Unit,
+    onJoystickSensitivityChange: (Float) -> Unit,
     onMissionFinished: (MissionResult) -> Unit,
     onRetry: () -> Unit,
     onVictoryContinue: () -> Unit,
     onOpenHangar: () -> Unit,
     onExitToMenu: () -> Unit
 ) {
+    val context = LocalContext.current
+    // Lock active combat missions to landscape mode, restoring adaptive orientation when exiting.
+    DisposableEffect(context) {
+        val activity = context.findActivity()
+        val previousOrientation = activity?.requestedOrientation ?: ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+        activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+        onDispose {
+            activity?.requestedOrientation = previousOrientation
+        }
+    }
+
     val mission = remember(missionIndex) { CampaignRepository.getMission(missionIndex) }
     val engine = remember(missionIndex, runNonce) {
         MarsGameEngine(mission, progress, soundEngine)
     }
     val inputHolder = remember(missionIndex, runNonce) { MutableInputHolder() }
+    var liveSensitivity by remember(progress.joystickSensitivity) {
+        mutableFloatStateOf(progress.joystickSensitivity)
+    }
     inputHolder.autoAim = progress.autoAimEnabled
+    inputHolder.joystickSensitivity = liveSensitivity
 
     var frameTick by remember { mutableLongStateOf(0L) }
     var hud by remember(missionIndex, runNonce) { mutableStateOf(engine.buildHudSnapshot()) }
@@ -379,19 +413,10 @@ fun GamePlayScreen(
 
         // 3. Bottom Ergonomic Mini Militia Dual-Stick Controls + Tactical Action Strip
         if (outcome == null && !paused) {
-            val stickSize = if (isLandscape) 128.dp else 132.dp
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .align(Alignment.BottomCenter)
-                    .navigationBarsPadding()
-                    .padding(horizontal = 14.dp, vertical = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                // Quick-action strip right above thumbs (Weapon swap, EMP grenade, Boost Dash, Rally Martians)
+            val stickSize = if (isLandscape) 122.dp else 130.dp
+            val actionStrip: @Composable () -> Unit = {
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.Center,
+                    horizontalArrangement = Arrangement.spacedBy(if (isLandscape) 6.dp else 8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     if (hud.hasRefugees) {
@@ -403,7 +428,6 @@ fun GamePlayScreen(
                             onClick = { engine.toggleRallyRefugees() },
                             testTagName = "action_rally_button"
                         )
-                        Spacer(Modifier.width(8.dp))
                     }
                     TacticalChipButton(
                         label = "DASH",
@@ -413,7 +437,6 @@ fun GamePlayScreen(
                         onClick = { engine.triggerDash(inputHolder.snapshot()) },
                         testTagName = "action_dash_button"
                     )
-                    Spacer(Modifier.width(8.dp))
                     TacticalChipButton(
                         label = hud.activeWeapon.shortCode,
                         sub = hud.weaponAmmoText,
@@ -422,7 +445,6 @@ fun GamePlayScreen(
                         onClick = { engine.cycleWeapon() },
                         testTagName = "action_weapon_button"
                     )
-                    Spacer(Modifier.width(8.dp))
                     TacticalChipButton(
                         label = "EMP",
                         sub = "x${hud.grenades}",
@@ -432,10 +454,16 @@ fun GamePlayScreen(
                         testTagName = "action_grenade_button"
                     )
                 }
+            }
 
-                // Dual Independent Multi-Touch Joysticks
+            if (isLandscape) {
+                // Wide landscape ergonomic bar: sticks anchored in corners, action chips neatly centered between them
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .align(Alignment.BottomCenter)
+                        .windowInsetsPadding(WindowInsets.safeDrawing)
+                        .padding(horizontal = 14.dp, vertical = 6.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.Bottom
                 ) {
@@ -449,7 +477,14 @@ fun GamePlayScreen(
                         },
                         testTagName = "left_jetpack_joystick"
                     )
-
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(horizontal = 8.dp, vertical = 4.dp),
+                        contentAlignment = Alignment.BottomCenter
+                    ) {
+                        actionStrip()
+                    }
                     MiniMilitiaJoystick(
                         size = stickSize,
                         accentColor = SolarAmber,
@@ -463,55 +498,117 @@ fun GamePlayScreen(
                         testTagName = "right_aim_joystick"
                     )
                 }
+            } else {
+                // Fallback stacked layout during transient portrait measurements
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .align(Alignment.BottomCenter)
+                        .navigationBarsPadding()
+                        .padding(horizontal = 14.dp, vertical = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    actionStrip()
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.Bottom
+                    ) {
+                        MiniMilitiaJoystick(
+                            size = stickSize,
+                            accentColor = PlasmaCyan,
+                            isJetpackStick = true,
+                            onChange = { x, y, _, _ ->
+                                inputHolder.moveX = x
+                                inputHolder.moveY = y
+                            },
+                            testTagName = "left_jetpack_joystick"
+                        )
+                        MiniMilitiaJoystick(
+                            size = stickSize,
+                            accentColor = SolarAmber,
+                            isJetpackStick = false,
+                            onChange = { x, y, active, outer ->
+                                inputHolder.aimX = x
+                                inputHolder.aimY = y
+                                inputHolder.aimActive = active
+                                inputHolder.fireHeld = outer
+                            },
+                            testTagName = "right_aim_joystick"
+                        )
+                    }
+                }
             }
         }
 
-        // 4. Pause Overlay
+        // 4. Pause Overlay (includes live Joystick Sensitivity tuning)
         if (paused && outcome == null) {
             GameOverlayCard(
                 title = stringResource(R.string.label_paused),
                 subtitle = "${mission.code} • ${mission.title}",
                 accent = SolarAmber
             ) {
-                Text(
-                    text = "Tip: Push LEFT stick UP to ignite Zreta's jetpack! Push RIGHT stick outward to aim 360° & auto-fire, or toggle the crosshair icon for Auto-Aim.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MarsSandLight,
-                    textAlign = TextAlign.Center
+                JoystickSensitivityControl(
+                    sensitivity = liveSensitivity,
+                    onSensitivityChange = { next ->
+                        liveSensitivity = next
+                        inputHolder.joystickSensitivity = next
+                        onJoystickSensitivityChange(next)
+                    }
                 )
-                Spacer(Modifier.height(12.dp))
+                Spacer(Modifier.height(4.dp))
                 RetroActionButton(
                     text = stringResource(R.string.btn_resume),
                     icon = Icons.Filled.PlayArrow,
                     accentColor = PlasmaCyan,
+                    containerColor = Color(0xFF0A3A47),
                     onClick = { paused = false },
                     modifier = Modifier.fillMaxWidth(),
                     testTagName = "pause_resume_button"
                 )
-                RetroActionButton(
-                    text = if (progress.soundEnabled) "SOUND: ON" else "SOUND: OFF",
-                    icon = if (progress.soundEnabled) Icons.AutoMirrored.Filled.VolumeUp else Icons.AutoMirrored.Filled.VolumeOff,
-                    accentColor = MarsOchre,
-                    onClick = onToggleSound,
+                Row(
                     modifier = Modifier.fillMaxWidth(),
-                    testTagName = "pause_sound_button"
-                )
-                RetroActionButton(
-                    text = stringResource(R.string.btn_restart),
-                    icon = Icons.Filled.Refresh,
-                    accentColor = SolarAmber,
-                    onClick = onRetry,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    RetroActionButton(
+                        text = if (progress.soundEnabled) "SFX: ON" else "SFX: OFF",
+                        icon = if (progress.soundEnabled) Icons.AutoMirrored.Filled.VolumeUp else Icons.AutoMirrored.Filled.VolumeOff,
+                        accentColor = MarsOchre,
+                        onClick = onToggleSound,
+                        modifier = Modifier.weight(1f),
+                        testTagName = "pause_sound_button"
+                    )
+                    RetroActionButton(
+                        text = if (progress.autoAimEnabled) "AIM: AUTO" else "AIM: MAN",
+                        icon = Icons.Filled.GpsFixed,
+                        accentColor = if (progress.autoAimEnabled) SanctuaryEmerald else MarsOchre,
+                        onClick = onToggleAutoAim,
+                        modifier = Modifier.weight(1f),
+                        testTagName = "pause_auto_aim_button"
+                    )
+                }
+                Row(
                     modifier = Modifier.fillMaxWidth(),
-                    testTagName = "pause_restart_button"
-                )
-                RetroActionButton(
-                    text = stringResource(R.string.btn_exit_menu),
-                    icon = Icons.Filled.Home,
-                    accentColor = CoreDangerRed,
-                    onClick = onExitToMenu,
-                    modifier = Modifier.fillMaxWidth(),
-                    testTagName = "pause_exit_button"
-                )
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    RetroActionButton(
+                        text = "RETRY",
+                        icon = Icons.Filled.Refresh,
+                        accentColor = SolarAmber,
+                        onClick = onRetry,
+                        modifier = Modifier.weight(1f),
+                        testTagName = "pause_restart_button"
+                    )
+                    RetroActionButton(
+                        text = "MENU",
+                        icon = Icons.Filled.Home,
+                        accentColor = CoreDangerRed,
+                        onClick = onExitToMenu,
+                        modifier = Modifier.weight(1f),
+                        testTagName = "pause_exit_button"
+                    )
+                }
             }
         }
 
@@ -707,11 +804,12 @@ private fun GameOverlayCard(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .widthIn(max = 420.dp)
+                .widthIn(max = 460.dp)
                 .clip(shape)
                 .background(MarsPanelDark)
                 .border(2.5.dp, accent, shape)
-                .padding(20.dp),
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp, vertical = 16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {

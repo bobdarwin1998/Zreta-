@@ -26,6 +26,8 @@ import androidx.compose.material.icons.outlined.StarOutline
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -474,3 +476,96 @@ fun MiniMilitiaJoystick(
         )
     }
 }
+
+/**
+ * Reusable retro slider + preset chips allowing players to tune dual-stick sensitivity
+ * (movement speed, acceleration, jetpack responsiveness, and aim smoothing) live.
+ */
+@Composable
+fun JoystickSensitivityControl(
+    sensitivity: Float,
+    onSensitivityChange: (Float) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val clamped = sensitivity.coerceIn(0.35f, 1.40f)
+    val percent = (clamped * 100f).toInt()
+    val feelLabel = when {
+        clamped < 0.60f -> "PRECISE"
+        clamped <= 0.92f -> "BALANCED"
+        else -> "AGILE"
+    }
+    val shape = CutCornerShape(8.dp)
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(MarsVoid.copy(alpha = 0.85f))
+            .border(1.5.dp, PlasmaCyan.copy(alpha = 0.7f), shape)
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = "JOYSTICK SENSITIVITY",
+                style = MaterialTheme.typography.labelSmall,
+                color = PlasmaCyan
+            )
+            Text(
+                text = "$percent% • $feelLabel",
+                style = MaterialTheme.typography.labelSmall,
+                color = SolarGold
+            )
+        }
+        Slider(
+            value = clamped,
+            onValueChange = { onSensitivityChange(it.coerceIn(0.35f, 1.40f)) },
+            valueRange = 0.35f..1.40f,
+            colors = SliderDefaults.colors(
+                thumbColor = PlasmaCyan,
+                activeTrackColor = PlasmaCyan,
+                inactiveTrackColor = MarsBorderRust.copy(alpha = 0.6f)
+            ),
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag("joystick_sensitivity_slider")
+        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            val presets = listOf(
+                Triple("LOW 50%", 0.50f, "sens_preset_low"),
+                Triple("MED 75%", 0.75f, "sens_preset_med"),
+                Triple("HIGH 115%", 1.15f, "sens_preset_high")
+            )
+            presets.forEach { (label, value, tag) ->
+                val active = kotlin.math.abs(clamped - value) < 0.06f
+                val chipShape = CutCornerShape(5.dp)
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .defaultMinSize(minHeight = 48.dp)
+                        .clip(chipShape)
+                        .background(if (active) PlasmaCyan.copy(alpha = 0.25f) else MarsPanelDark)
+                        .border(1.dp, if (active) PlasmaCyan else MarsBorderRust, chipShape)
+                        .clickable { onSensitivityChange(value) }
+                        .testTag(tag)
+                        .padding(horizontal = 6.dp, vertical = 6.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = label,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = if (active) PlasmaCyan else MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1
+                    )
+                }
+            }
+        }
+    }
+}
+

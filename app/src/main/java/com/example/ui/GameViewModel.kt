@@ -79,7 +79,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         if (!p.hasSeenIntro) {
             previousScreen = AppScreen.Title
             _currentScreen.value = AppScreen.Cutscene(
-                title = "PROLOGUE // 2046",
+                title = "PROLOGUE // 2037",
                 lines = CampaignRepository.introCutsceneLines,
                 nextMissionIndex = targetMission,
                 isIntro = true
@@ -93,7 +93,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         playClick()
         previousScreen = _currentScreen.value
         _currentScreen.value = AppScreen.Cutscene(
-            title = "PROLOGUE // 2046",
+            title = "PROLOGUE // 2037",
             lines = CampaignRepository.introCutsceneLines,
             nextMissionIndex = null,
             isIntro = true
@@ -163,6 +163,10 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         playClick()
         val next = !progress.value.autoAimEnabled
         viewModelScope.launch { dataStore.setAutoAimEnabled(next) }
+    }
+
+    fun setJoystickSensitivity(sensitivity: Float) {
+        viewModelScope.launch { dataStore.setJoystickSensitivity(sensitivity) }
     }
 
     fun setDifficulty(difficulty: Difficulty) {

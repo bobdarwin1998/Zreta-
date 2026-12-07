@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -26,10 +27,13 @@ import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.automirrored.filled.VolumeOff
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.Build
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.GpsFixed
 import androidx.compose.material.icons.filled.Map
 import androidx.compose.material.icons.filled.Movie
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.RocketLaunch
+import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -38,9 +42,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -53,6 +60,7 @@ import com.example.R
 import com.example.data.CampaignRepository
 import com.example.data.PlayerProgress
 import com.example.game.MarsCanvasRenderer
+import com.example.ui.components.JoystickSensitivityControl
 import com.example.ui.components.RetroActionButton
 import com.example.ui.components.ScrapPill
 import com.example.ui.theme.CoreDangerRed
@@ -75,8 +83,15 @@ fun TitleScreen(
     onOpenHangar: () -> Unit,
     onOpenCodex: () -> Unit,
     onWatchIntro: () -> Unit,
-    onToggleSound: () -> Unit
+    onToggleSound: () -> Unit,
+    onToggleAutoAim: () -> Unit,
+    onJoystickSensitivityChange: (Float) -> Unit
 ) {
+    var showSettings by remember { mutableStateOf(false) }
+    BackHandler(enabled = showSettings) { showSettings = false }
+    var liveSensitivity by remember(progress.joystickSensitivity) {
+        mutableFloatStateOf(progress.joystickSensitivity)
+    }
     var animTime by remember { mutableFloatStateOf(0f) }
     LaunchedEffect(Unit) {
         var last = 0L
@@ -142,6 +157,21 @@ fun TitleScreen(
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     ScrapPill(scrap = progress.scrap)
+                    IconButton(
+                        onClick = { showSettings = true },
+                        modifier = Modifier
+                            .size(48.dp)
+                            .clip(CutCornerShape(6.dp))
+                            .background(MarsPanelDark.copy(alpha = 0.85f))
+                            .border(1.dp, PlasmaCyan.copy(alpha = 0.7f), CutCornerShape(6.dp))
+                            .testTag("title_settings_button")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Tune,
+                            contentDescription = stringResource(R.string.cd_settings),
+                            tint = PlasmaCyan
+                        )
+                    }
                     IconButton(
                         onClick = onToggleSound,
                         modifier = Modifier
@@ -232,6 +262,80 @@ fun TitleScreen(
                             modifier = Modifier.padding(top = 2.dp)
                         )
                     }
+                }
+            }
+        }
+
+        if (showSettings) {
+            val modalShape = CutCornerShape(12.dp)
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color(0xC00A0305))
+                    .padding(20.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .widthIn(max = 440.dp)
+                        .clip(modalShape)
+                        .background(MarsPanelDark)
+                        .border(2.dp, PlasmaCyan, modalShape)
+                        .verticalScroll(rememberScrollState())
+                        .padding(18.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Text(
+                        text = stringResource(R.string.label_settings),
+                        style = MaterialTheme.typography.titleLarge,
+                        color = PlasmaCyan,
+                        textAlign = TextAlign.Center
+                    )
+                    Text(
+                        text = "Missions launch automatically in Landscape mode.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MarsSandLight.copy(alpha = 0.85f),
+                        textAlign = TextAlign.Center
+                    )
+                    JoystickSensitivityControl(
+                        sensitivity = liveSensitivity,
+                        onSensitivityChange = { next ->
+                            liveSensitivity = next
+                            onJoystickSensitivityChange(next)
+                        }
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        RetroActionButton(
+                            text = if (progress.autoAimEnabled) "AUTO-AIM: ON" else "AUTO-AIM: OFF",
+                            icon = Icons.Filled.GpsFixed,
+                            accentColor = if (progress.autoAimEnabled) SanctuaryEmerald else MarsOchre,
+                            onClick = onToggleAutoAim,
+                            modifier = Modifier.weight(1f),
+                            testTagName = "settings_auto_aim_button"
+                        )
+                        RetroActionButton(
+                            text = if (progress.soundEnabled) "SFX: ON" else "SFX: OFF",
+                            icon = if (progress.soundEnabled) Icons.AutoMirrored.Filled.VolumeUp else Icons.AutoMirrored.Filled.VolumeOff,
+                            accentColor = if (progress.soundEnabled) PlasmaCyan else MarsOchre,
+                            onClick = onToggleSound,
+                            modifier = Modifier.weight(1f),
+                            testTagName = "settings_sound_button"
+                        )
+                    }
+                    RetroActionButton(
+                        text = stringResource(R.string.btn_done),
+                        icon = Icons.Filled.Check,
+                        accentColor = SanctuaryEmerald,
+                        containerColor = Color(0xFF0E3B2B),
+                        onClick = { showSettings = false },
+                        modifier = Modifier.fillMaxWidth(),
+                        testTagName = "settings_done_button"
+                    )
                 }
             }
         }

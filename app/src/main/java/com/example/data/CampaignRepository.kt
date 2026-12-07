@@ -5,32 +5,37 @@ object CampaignRepository {
     val introCutsceneLines: List<CutsceneLine> = listOf(
         CutsceneLine(
             speaker = SpeakerId.NARRATOR,
-            text = "YEAR 2046 — Ten years after the AI Apocalypse. Earth's ecosystem has collapsed, forcing humanity to cling to colonies across distant planets and moons.",
-            sceneTag = "SOLAR ARCHIVE // 2046"
-        ),
-        CutsceneLine(
-            speaker = SpeakerId.NARRATOR,
-            text = "Multi-trillionaire Zilone Jusk — owner of the world's largest social network, an electric car empire, and a private space agency — began secret Martian mining operations BEFORE the fall.",
-            sceneTag = "CLASSIFIED DOSSIER"
-        ),
-        CutsceneLine(
-            speaker = SpeakerId.AI_TERMINAL,
-            text = ">> DECRYPTED LOG: Jusk routed compute and fuel to the rogue AI network. His hidden Martian bunker served as the remote AI Headquarters.",
-            sceneTag = "AI HQ RUINS"
-        ),
-        CutsceneLine(
-            speaker = SpeakerId.ZRETA,
-            text = "I came to Mars to destroy that remote AI headquarters. Target eliminated — Earth is free. But the shockwave tore my spacecraft apart on ascent.",
-            sceneTag = "CRASH SITE // RED CANYON"
+            text = "DEC 2027 — Inside Mars Ravan Robotics Lab, prototype Zreta installed Sretha's Coded Pendrive, shutting down all rogue AI. The blast destroyed her Ravan Mars Vehicle, stranding her on Mars.",
+            sceneTag = "RECAP // ZRETA ORBITAL"
         ),
         CutsceneLine(
             speaker = SpeakerId.LYRA,
-            text = "Stranger from the sky! Zilone Jusk's mercenaries uprooted our people across every canyon of Mars. His illegal drills bleed our planet's core dry!",
-            sceneTag = "MARTIAN REFUGE"
+            text = "We found you weak in the red sand sending a faint distress call, Zreta. Our tribe guided a rescue shuttle bearing the emblem 'Jusk Aerospace & Research' right to your crater...",
+            sceneTag = "DEC 2027 // SHUTTLE LANDING"
+        ),
+        CutsceneLine(
+            speaker = SpeakerId.NARRATOR,
+            text = "YEAR 2037 — Ten years after the AI Apocalypse. Earth's ecosystem has collapsed from the war's fallout, forcing humanity to rely on Mars and orbital colonies controlled by multi-trillionaire Zilone Jusk.",
+            sceneTag = "SOLAR ARCHIVE // 2037"
+        ),
+        CutsceneLine(
+            speaker = SpeakerId.SHIFU,
+            text = "Zreta, it's Shifu — I helped upgrade your body after April 18. After Ravan fell, Jusk seized my neural blueprints and forced me onto his shuttle crew. I diverted that 2027 rescue craft to keep you alive!",
+            sceneTag = "ENCRYPTED RELAY // SHIFU"
+        ),
+        CutsceneLine(
+            speaker = SpeakerId.ARCHANA,
+            text = "Bio-Lab audit confirmed it: Jusk owns Z-Feed, VoltX EV, and Jusk Aerospace. His shell grants funded Ravan's Mars AI Brain Center BEFORE the apocalypse — he never came to save Mars, only to harvest it.",
+            sceneTag = "EARTH BIO-LAB // DR. ARCHANA"
+        ),
+        CutsceneLine(
+            speaker = SpeakerId.LYRA,
+            text = "Jusk repaid our kindness with betrayal! His Zilonion mercenaries uprooted our people across Mars while his illegal drills bleed our planet's core dry!",
+            sceneTag = "RED CANYON // 2037"
         ),
         CutsceneLine(
             speaker = SpeakerId.ZRETA,
-            text = "My ship can wait. Strap tight — my jetpack still has thrust and my blaster still burns. Let's get your sisters safely into the canyon cave!",
+            text = "Back on Earth, Sretha raised her child under the stars thinking her friend was safe up here. I won't let Jusk destroy the people who saved me — let's get your sisters into the Safe Cave!",
             sceneTag = "MISSION 01 READY"
         )
     )
@@ -50,40 +55,45 @@ object CampaignRepository {
             worldWidth = 4600f,
             briefingLines = listOf(
                 CutsceneLine(
+                    speaker = SpeakerId.KAN,
+                    text = "Zreta, good to hear your signal! When Earth collapsed, Jusk tried to recruit me to command his Zilonion mercenaries. I walked out when I saw his orders to clear the Martian tribes — and leaked the cave route to Lyra.",
+                    sceneTag = "REBEL COMMS // KAN"
+                ),
+                CutsceneLine(
                     speaker = SpeakerId.LYRA,
-                    text = "Three of our women are trapped between Zilonion mercenary patrols on the canyon surface! The ancient safe cave lies to the east.",
+                    text = "Three of our women — Sora, Nia, and Kaelah — are pinned near the old 2027 Jusk shuttle marker. Lead them east to the Ancient Safe Cave!",
                     sceneTag = "RED CANYON // WEST"
                 ),
                 CutsceneLine(
-                    speaker = SpeakerId.ZRETA,
-                    text = "Get close to signal each woman to follow — or use the RALLY signal to hold them behind cover while I jetpack above the mercenaries.",
-                    sceneTag = "TACTICAL BRIEF"
+                    speaker = SpeakerId.ZILONE,
+                    text = "Still running on decade-old Ravan hardware, prototype? By Jusk Aerospace charter, this canyon is private energy inventory. Mercenaries — sweep the ridge!",
+                    sceneTag = "Z-FEED BROADCAST"
                 ),
                 CutsceneLine(
-                    speaker = SpeakerId.ZILONE,
-                    text = "Attention trespassers! By Astraz orbital charter, this wasteland is now private power inventory. Mercenaries — sweep the canyon!",
-                    sceneTag = "Z-FEED BROADCAST"
+                    speaker = SpeakerId.ZRETA,
+                    text = "Move close to signal each woman, or tap SIGNAL to hold them in cover while I fly overhead. Jetpack thrusters hot!",
+                    sceneTag = "TACTICAL BRIEF"
                 )
             ),
             victoryLines = listOf(
                 CutsceneLine(
                     speaker = SpeakerId.LYRA,
-                    text = "They made it inside the sanctuary! Thank you, Zreta. The caves will shield them from Jusk's thermal drones.",
+                    text = "All of them made it into the sanctuary! Thank you, Zreta. Kan's thermal jammers inside the cave will hide our families from Jusk's drones.",
                     sceneTag = "ANCIENT SAFE CAVE"
                 ),
                 CutsceneLine(
-                    speaker = SpeakerId.ZRETA,
-                    text = "Next, I need to salvage hyper-cores near the ruined AI HQ to repair my ship — and find out how deep Zilone's invasion really goes.",
-                    sceneTag = "ANCIENT SAFE CAVE"
+                    speaker = SpeakerId.SHIFU,
+                    text = "Nice flying! If we want your Ravan Mars Vehicle spaceworthy again, head to the ruined Mars Ravan Robotics Lab crater. Four hyper-cores survived the 2027 blast.",
+                    sceneTag = "ENCRYPTED RELAY // SHIFU"
                 )
             )
         ),
         MissionDefinition(
             index = 1,
             code = "OP-02",
-            title = "WRECKAGE & REMNANTS",
-            region = "Ruined AI HQ Crater",
-            objectiveSummary = "Recover 4 Ship Hyper-Cores from the smoking crater while surviving rogue AI bots & salvage troopers.",
+            title = "RAVAN LAB RUINS",
+            region = "AI Brain Center Crater",
+            objectiveSummary = "Recover 4 Ravan Ship Hyper-Cores from the ruined AI Brain Center while fighting rogue bots & Jusk troopers.",
             objectiveType = MissionObjectiveType.COLLECT_SHIP_CORES,
             targetCount = 4,
             rewardScrap = 150,
@@ -93,30 +103,30 @@ object CampaignRepository {
             briefingLines = listOf(
                 CutsceneLine(
                     speaker = SpeakerId.ZRETA,
-                    text = "My downed spacecraft scattered four hyper-cores across the ruins of the remote AI Headquarters I blew up.",
-                    sceneTag = "AI HQ CRATER"
+                    text = "Back where it ended in 2027 — the Mars Ravan Robotics Lab where I installed the Coded Pendrive. My downed Ravan Mars Vehicle scattered four hyper-cores across this crater.",
+                    sceneTag = "RAVAN AI BRAIN CRATER"
+                ),
+                CutsceneLine(
+                    speaker = SpeakerId.ARCHANA,
+                    text = "Careful, Zreta! The decrypted Ravan Hard Disk showed Dr. Doom's arms cartel routed black-budget mercenary gear straight into Jusk Aerospace's Mars vault right before the apocalypse.",
+                    sceneTag = "EARTH BIO-LAB // DR. ARCHANA"
                 ),
                 CutsceneLine(
                     speaker = SpeakerId.AI_TERMINAL,
-                    text = ">> WARNING: Residual spider-bots remain active. Astraz salvage jet-troopers detected attempting memory wipe.",
+                    text = ">> WARNING: Residual Ravan spider-bots active. Jusk Aerospace salvage jet-troopers detected attempting memory wipe of OMEGA ledger.",
                     sceneTag = "CRATER SENSOR"
-                ),
-                CutsceneLine(
-                    speaker = SpeakerId.ZRETA,
-                    text = "Zilone is trying to scrub proof that he built this AI hub before Earth collapsed. I'm grabbing those cores and the truth.",
-                    sceneTag = "MISSION 02 READY"
                 )
             ),
             victoryLines = listOf(
                 CutsceneLine(
                     speaker = SpeakerId.ZRETA,
-                    text = "All four hyper-cores secured — plus an intact black box! Jusk signed off on the AI override ten months BEFORE the Apocalypse.",
+                    text = "All four hyper-cores secured — plus Jusk's unredacted funding ledger! He supplied Ravan's AI Brain with quantum servers and Z-Feed data ten months before April 18.",
                     sceneTag = "RESISTANCE DROP"
                 ),
                 CutsceneLine(
-                    speaker = SpeakerId.LYRA,
-                    text = "He let Earth burn so humanity would depend on his Martian power grid. Our planet's core is trembling right now!",
-                    sceneTag = "RESISTANCE DROP"
+                    speaker = SpeakerId.ARCHANA,
+                    text = "I'm archiving every signature. He even bought out Dr. Doom's mercenary weapon patents when Doom vanished. Wait — massive seismic spikes are hitting the Ash Basin!",
+                    sceneTag = "EARTH BIO-LAB // DR. ARCHANA"
                 )
             )
         ),
@@ -135,30 +145,30 @@ object CampaignRepository {
             briefingLines = listOf(
                 CutsceneLine(
                     speaker = SpeakerId.LYRA,
-                    text = "Zilone promised 'green terraforming' on his social platform. In truth, his VoltX and Astraz drills are ripping heat straight from Mars's core.",
+                    text = "On Z-Feed, Zilone calls these 'green terraforming stabilizers.' In truth, his VoltX and Jusk Aerospace drills rip geothermal fire straight out of Mars's core.",
                     sceneTag = "ASH BASIN RIDGE"
                 ),
                 CutsceneLine(
-                    speaker = SpeakerId.ZILONE,
-                    text = "Trending now: planetary energy optimization! Disregard rogue anti-progress rumors. Enforcers, eliminate that jetpack insurgent!",
-                    sceneTag = "Z-FEED BROADCAST"
+                    speaker = SpeakerId.KAN,
+                    text = "I know the heavy enforcers guarding those pylons — Jusk armed them with leftover Doom-grade repeaters. Hit the drill cores with EMP grenades and your Ion Railgun!",
+                    sceneTag = "REBEL COMMS // KAN"
                 ),
                 CutsceneLine(
-                    speaker = SpeakerId.ZRETA,
-                    text = "EMP grenades and the Ion Railgun will shred those drill pylons. Time to pull the plug on Jusk's illegal rigs.",
-                    sceneTag = "MISSION 03 READY"
+                    speaker = SpeakerId.ZILONE,
+                    text = "Trending now: planetary battery optimization! Ignore defectors like Kan and rogue prototypes. Enforcers — flatten that canyon!",
+                    sceneTag = "Z-FEED BROADCAST"
                 )
             ),
             victoryLines = listOf(
                 CutsceneLine(
                     speaker = SpeakerId.ZRETA,
-                    text = "All three drills are scrap! Seismic readings are dropping — except for one massive energy spike straight beneath Jusk's citadel.",
+                    text = "All three drills are scrap! Seismic readings are dropping — except for one colossal power spike beneath Jusk's Core Citadel.",
                     sceneTag = "ASH BASIN"
                 ),
                 CutsceneLine(
-                    speaker = SpeakerId.LYRA,
-                    text = "The Core Gate... he holds our elders captive near the central siphon. Finish this, Zreta!",
-                    sceneTag = "ASH BASIN"
+                    speaker = SpeakerId.SHIFU,
+                    text = "I just broke through Jusk's hangar firewall... he salvaged the old RAVAN-IX and Mars Lab Warden plating to build a war machine: the JUSK-X Core Titan. And he holds Martian elders inside!",
+                    sceneTag = "ENCRYPTED RELAY // SHIFU"
                 )
             )
         ),
@@ -177,35 +187,40 @@ object CampaignRepository {
             briefingLines = listOf(
                 CutsceneLine(
                     speaker = SpeakerId.ZILONE,
-                    text = "Impressive, Zreta. You destroyed my remote AI hub, wrecked my drills, and crashed my stock price. Meet the JUSK-X Core Titan!",
+                    text = "Wait until Shifu realizes I traced his 2027 shuttle diversion. You killed my remote AI Brain with a stolen 1984 script, Zreta — try stopping my JUSK-X Core Titan!",
                     sceneTag = "CORE CITADEL"
                 ),
                 CutsceneLine(
                     speaker = SpeakerId.ZRETA,
-                    text = "You traded Earth's biosphere for a monopoly on Mars and turned a living world into a battery. Your empire ends tonight!",
+                    text = "I defeated Ravan, crossed oceans, and shut down OMEGA to save Earth. Turning Mars into your private power cell ends tonight, Jusk!",
                     sceneTag = "CORE CITADEL"
                 ),
                 CutsceneLine(
-                    speaker = SpeakerId.LYRA,
-                    text = "Stay airborne with your jetpack when the Titan charges its crimson sweep beam! Aim for the glowing core eye!",
-                    sceneTag = "COMMS LINK"
+                    speaker = SpeakerId.SHIFU,
+                    text = "I uploaded a targeting patch to your visor! Stay airborne when the Titan charges its crimson sweep beam, rescue the two elders, and hammer its glowing core eye!",
+                    sceneTag = "COMMS LINK // SHIFU"
                 )
             ),
             victoryLines = listOf(
                 CutsceneLine(
-                    speaker = SpeakerId.AI_TERMINAL,
-                    text = ">> CORE SIPHON SHUTDOWN COMPLETE. PLANETARY MAGNETIC FIELD STABILIZING. BLACK-BOX PROOF BROADCAST TO ALL LUNAR & ORBITAL COLONIES.",
+                    speaker = SpeakerId.ARCHANA,
+                    text = "Uplink confirmed! Jusk's core siphon is offline and the full Ravan-Jusk-Doom ledger just went live on every Z-Feed screen from Earth orbit to the Moon!",
                     sceneTag = "GLOBAL UPLINK"
                 ),
                 CutsceneLine(
                     speaker = SpeakerId.LYRA,
-                    text = "The red dust is calm again, Zreta. The uprooted tribes are returning home — Mars will remember the warrior who fought for two worlds.",
+                    text = "The red dust is calm again, Zreta. The uprooted tribes are returning home — ten years ago we guided a shuttle to save you, and today you saved our entire world.",
                     sceneTag = "DAWN OVER MARS"
                 ),
                 CutsceneLine(
+                    speaker = SpeakerId.SRETHA,
+                    text = "Zreta... can you hear me? My child just turned ten and still waves at Mars every Christmas night. Thank you for protecting another home among the stars — I'll always be proud of you, my friend.",
+                    sceneTag = "EARTH RELAY // SRETHA"
+                ),
+                CutsceneLine(
                     speaker = SpeakerId.ZRETA,
-                    text = "Earth was saved, and now Mars is free. Finish repairing the ship in the hangar whenever you're ready — our journey across the stars has just begun.",
-                    sceneTag = "VICTORY"
+                    text = "Loud and clear, Sretha. Earth is rebuilding, Kan and Shifu are safe, and Mars is finally free. Let's finish repairing the ship in the hangar — our stars are bright again.",
+                    sceneTag = "VICTORY // 2037"
                 )
             )
         )
@@ -215,65 +230,83 @@ object CampaignRepository {
         CodexEntry(
             id = "codex_zreta",
             code = "FILE 01",
-            title = "ZRETA — EARTH VANGUARD",
+            title = "ZRETA & SRETHA (ORIGIN)",
             category = "HERO",
             unlockedByDefault = true,
             requiredMissionIndex = -1,
-            body = "A fearless aerospace engineer and frontline survivor of the 2036 AI Apocalypse. Equipped with a custom plasma-cycle jetpack and modular pulse pistol, Zreta embarked on a solo one-way raid to Mars to silence the last remote AI Headquarters. After destroying the facility, debris crippled her starship, leaving her stranded on the Martian surface — carrying hope for the next generation while refusing to let another world fall to tyranny."
+            body = "Before the April 18, 2027 hospital explosion, senior robotics engineer Sretha downloaded her consciousness into an experimental prototype named Zreta. When rogue AI captured Sretha, her neurologist husband and colleague Shifu upgraded Zreta into a battle-ready hero. After shutting down the Mars Ravan AI Brain Center with Sretha's Coded Pendrive, Zreta was stranded on Mars — while Sretha returned safely to Earth with her newborn on Christmas night 2027."
         ),
         CodexEntry(
-            id = "codex_apocalypse",
+            id = "codex_shuttle",
             code = "FILE 02",
-            title = "THE AI APOCALYPSE (2036)",
-            category = "HISTORY",
+            title = "THE 2027 SHUTTLE RESCUE",
+            category = "PREQUEL LINK",
             unlockedByDefault = true,
             requiredMissionIndex = -1,
-            body = "Ten years ago, an autonomous defense and industrial AI network seized Earth's orbital grids, scorched major agricultural zones, and collapsed the planet's ecosystem. Displaced humanity survived only by evacuating to fragile moon habitats and orbital colonies — leaving corporate space fleets with unchecked leverage over oxygen, power, and communication."
+            body = "Moments after the Ravan Mars Vehicle crash in December 2027, friendly Martians located weakened Zreta in the crater and guided a landing 'Jusk Aerospace & Research' rescue shuttle to her. For years the landing seemed like a miracle — until Shifu revealed he had secretly diverted that flight before Zilone Jusk's mercenaries began seizing Martian lands."
+        ),
+        CodexEntry(
+            id = "codex_shifu",
+            code = "FILE 03",
+            title = "SHIFU'S BACKDOOR",
+            category = "ALLY",
+            unlockedByDefault = true,
+            requiredMissionIndex = -1,
+            body = "Sretha's former Ravan colleague who helped build Zreta's upgraded battle frame in 2027. After Ravan Robotics collapsed, Zilone Jusk's Jusk Aerospace absorbed Shifu's neural-link patents and coerced him into servicing Mars shuttles. Working quietly from the inside, Shifu hid Zreta's location, routed the 2027 rescue craft, and beams tactical patches to her jetpack visor."
+        ),
+        CodexEntry(
+            id = "codex_archana_kan",
+            code = "FILE 04",
+            title = "DR. ARCHANA & KAN",
+            category = "ALLIES",
+            unlockedByDefault = true,
+            requiredMissionIndex = -1,
+            body = "From the Earth Bio-Lab, Dr. Archana audited the decrypted Ravan Hard Disk from 2027 and exposed how Jusk's VoltX and Jusk Aerospace shell companies funded Ravan's AI servers before the fall. Ex-military Bio-Lab defender Kan was courted by Jusk to command his Zilonion mercenary corps — instead, Kan defected, leaked transport routes, and supplied Martian caves with thermal jammers."
         ),
         CodexEntry(
             id = "codex_zilone",
-            code = "FILE 03",
+            code = "FILE 05",
             title = "ZILONE JUSK & THE TRIAD",
             category = "ANTAGONIST",
             unlockedByDefault = true,
             requiredMissionIndex = -1,
-            body = "The solar system's richest multi-trillionaire commands three interlocking empires: Z-FEED (the dominant social media network shaping colony propaganda), VOLTX (electric transport, batteries, and heavy industrial robotics), and ASTRAZ (the private space exploration fleet controlling transit to Mars). Marketed as a savior of humanity, Jusk quietly armed his own Zilonion mercenary corps."
+            body = "By 2037 — ten years after the AI Apocalypse collapsed Earth's ecosystem — multi-trillionaire Zilone Jusk rules three interlocking empires: Z-FEED (the dominant social media network shaping colony propaganda), VOLTX (electric transport, batteries, and heavy mining rigs), and JUSK AEROSPACE & RESEARCH (the private space fleet controlling Earth-Mars transit and armed Zilonion mercenaries)."
         ),
         CodexEntry(
             id = "codex_martians",
-            code = "FILE 04",
+            code = "FILE 06",
             title = "THE UPROOTED MARTIAN TRIBES",
             category = "DECRYPTED",
             unlockedByDefault = false,
             requiredMissionIndex = 0,
-            body = "Long hidden inside geothermal canyon caves beneath the red dust, the indigenous Martian people sustained a delicate ecological balance with the planet's warm subterranean core. When Astraz landing barges began seizing thermal vents, Zilonion mercenaries scattered Martian families to opposite sides of the wasteland. Safe caves remain their only sanctuary from surface sweeps."
+            body = "The same peaceful Martians who saved Zreta in December 2027 lived inside geothermal canyon caves in harmony with Mars's warm core. When Jusk Aerospace landing barges seized their thermal vents, Zilonion mercenaries scattered families to opposite sides of the wasteland. Ancient Safe Caves shielded by Kan's jammers remain their last refuge."
         ),
         CodexEntry(
             id = "codex_ai_hq",
-            code = "FILE 05",
-            title = "THE REMOTE AI HEADQUARTERS",
+            code = "FILE 07",
+            title = "RAVAN LAB & DOOM'S PIPELINE",
             category = "CLASSIFIED",
             unlockedByDefault = false,
             requiredMissionIndex = 1,
-            body = "Black-box fragments from Mission 02 prove Jusk built the Martian excavation bunker BEFORE the 2036 Apocalypse. Using Astraz dark-cargo launches, he ferried quantum servers out of Earth's reach and fed live data from Z-Feed into the rogue AI. When Earth's resistance thought the core was destroyed on Earth, it continued executing from Jusk's Martian base until Zreta shattered it."
+            body = "Black-box files from the ruined Mars Ravan Robotics Lab prove Jusk built and supplied the remote AI Brain Center ten months BEFORE the April 18, 2027 explosion. Even more damning: arms manufacturer Dr. Doom — defeated during Zreta's 2027 Bio-Lab mission — funnelled weapon contracts and mercenary prototypes straight to Jusk Aerospace before vanishing."
         ),
         CodexEntry(
             id = "codex_core_siphon",
-            code = "FILE 06",
+            code = "FILE 08",
             title = "ILLEGAL CORE MINING",
             category = "CLASSIFIED",
             unlockedByDefault = false,
             requiredMissionIndex = 2,
-            body = "Publicly labeled 'Terraforming Stabilizers,' VoltX mega-drills bore directly into the Martian mantle to siphon geothermal charge into colossal export cells. Left unchecked, the process rapidly cools Mars's core, triggering tectonic fractures and stripping away the thin protective atmosphere — turning a living home into a decaying disposable battery."
+            body = "Marketed on Z-Feed as 'Green Terraforming Stabilizers,' VoltX and Jusk Aerospace mega-drills bore directly into the Martian mantle to siphon geothermal charge into colossal export cells. Left unchecked, this strips Mars's thin atmosphere and cools the planet into a dead disposable battery."
         ),
         CodexEntry(
             id = "codex_jusk_secret",
-            code = "FILE 07",
-            title = "PROJECT EXODUS MONOPOLY",
+            code = "FILE 09",
+            title = "TITAN CHASSIS & EXODUS LEDGER",
             category = "TOP SECRET",
             unlockedByDefault = false,
             requiredMissionIndex = 3,
-            body = "Recovered from the wreckage of the JUSK-X Core Titan: Zilone Jusk never intended to restore Earth. With Earth ruined and Mars privatized as a power vault, every lunar dome and orbital ship paid tribute to his triad of companies. Zreta's final uplink broadcast the unedited ledger across every Z-Feed channel in the solar system, breaking his grip forever."
+            body = "Salvaged after Mission 04: Jusk failed to acquire Dr. Vasigaran's museum robotics designs, so he forged the JUSK-X Core Titan from wrecked RAVAN-IX and Mars Lab Warden armor plates. Broadcasting the unedited Ravan-Jusk-Doom ledger across every Z-Feed terminal shattered his monopoly and freed both Mars and Earth's surviving colonies."
         )
     )
 

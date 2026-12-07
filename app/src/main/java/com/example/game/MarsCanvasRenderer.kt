@@ -459,7 +459,38 @@ class MarsCanvasRenderer(private val sprites: PixelSpriteBank) {
                 }
                 // Sand berm piled against wreckage
                 drawOval(MarsRust, Offset(prop.x - 10f, baseY - 20f), Size(prop.width + 18f, 28f))
-                drawPixelLabel(prop.x + prop.width * 0.5f, baseY - 94f, "ZRETA'S SHIP (DAMAGED)", MarsOchre, 11f)
+                drawPixelLabel(prop.x + prop.width * 0.5f, baseY - 94f, "RAVAN MARS VEHICLE", MarsOchre, 10.5f)
+            }
+
+            PropType.JUSK_SHUTTLE -> {
+                val baseY = prop.y
+                val cx = prop.x + prop.width * 0.5f
+                // Landing struts
+                drawLine(CorpSteelDark, Offset(cx - 48f, baseY - 20f), Offset(cx - 64f, baseY), 5f)
+                drawLine(CorpSteelDark, Offset(cx + 48f, baseY - 20f), Offset(cx + 64f, baseY), 5f)
+                drawRect(CorpSteelMid, Offset(cx - 72f, baseY - 4f), Size(18f, 4f))
+                drawRect(CorpSteelMid, Offset(cx + 54f, baseY - 4f), Size(18f, 4f))
+                // Upright white-slate Jusk Aerospace shuttle hull (2027 rescue craft)
+                val body = Path().apply {
+                    moveTo(cx - 58f, baseY - 18f)
+                    lineTo(cx - 50f, baseY - 68f)
+                    lineTo(cx - 16f, baseY - 100f)
+                    lineTo(cx + 22f, baseY - 100f)
+                    lineTo(cx + 58f, baseY - 64f)
+                    lineTo(cx + 64f, baseY - 18f)
+                    close()
+                }
+                drawPath(body, Color(0xFFD5DCE4))
+                drawPath(body, Color(0xFF141820), style = Stroke(3f))
+                // Crimson corporate stripe & side fins
+                drawRect(CoreDangerRed, Offset(cx - 52f, baseY - 46f), Size(110f, 10f))
+                drawRect(Color(0xFF1F2937), Offset(cx - 26f, baseY - 82f), Size(54f, 16f))
+                drawRect(PlasmaCyan.copy(alpha = 0.7f), Offset(cx - 20f, baseY - 79f), Size(42f, 10f))
+                // Status beacon
+                val blink = ((t * 2.5f).toInt() % 2) == 0
+                drawCircle(if (blink) SolarAmber else Color(0xFF553311), 4f, Offset(cx + 3f, baseY - 105f))
+                drawPixelLabel(cx, baseY - 52f, "JUSK AERO", Color(0xFF0F172A), 8.2f)
+                drawPixelLabel(cx, baseY - 114f, "JUSK AEROSPACE (2027)", CorpSteelLight, 8.8f)
             }
 
             PropType.SAFE_CAVE -> {
@@ -528,12 +559,12 @@ class MarsCanvasRenderer(private val sprites: PixelSpriteBank) {
                 val label = when (prop.type) {
                     PropType.BILLBOARD_ZFEED -> "Z-FEED"
                     PropType.BILLBOARD_VOLTX -> "VOLTX EV"
-                    else -> "ASTRAZ"
+                    else -> "JUSK AERO"
                 }
                 val sub = when (prop.type) {
                     PropType.BILLBOARD_ZFEED -> "OBEY THE TREND"
                     PropType.BILLBOARD_VOLTX -> "MARS CORE POWER"
-                    else -> "JUSK COLONY"
+                    else -> "RESEARCH & OPS"
                 }
                 val accent = when (prop.type) {
                     PropType.BILLBOARD_ZFEED -> PlasmaCyan
@@ -569,7 +600,7 @@ class MarsCanvasRenderer(private val sprites: PixelSpriteBank) {
                 val glow = 0.4f + 0.6f * abs(sin(t * 6f + bx))
                 drawRect(CoreDangerRed.copy(alpha = glow), Offset(bx + prop.width * 0.5f - 8f, by - prop.height + 46f), Size(16f, 28f))
                 drawLine(CorpSteelMid, Offset(bx + prop.width * 0.5f, by - prop.height), Offset(bx + prop.width * 0.5f + 16f, by - prop.height - 34f), 4f)
-                drawPixelLabel(bx + prop.width * 0.5f, by - prop.height - 42f, "AI HQ RUIN", CoreDangerRed.copy(alpha = 0.8f), 10f)
+                drawPixelLabel(bx + prop.width * 0.5f, by - prop.height - 42f, "RAVAN AI LAB", CoreDangerRed.copy(alpha = 0.85f), 10f)
             }
 
             PropType.CAMPFIRE -> {

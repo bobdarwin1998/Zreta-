@@ -25,6 +25,7 @@ data class PlatformRect(
 
 enum class PropType {
     CRASHED_SHIP,
+    JUSK_SHUTTLE,
     SAFE_CAVE,
     EXTRACTION_BEACON,
     BILLBOARD_ZFEED,
@@ -244,7 +245,8 @@ data class ControlInput(
     val aimY: Float = 0f,           // -1..1 right stick Y
     val aimActive: Boolean = false,
     val fireHeld: Boolean = false,
-    val autoAimEnabled: Boolean = false
+    val autoAimEnabled: Boolean = false,
+    val joystickSensitivity: Float = 0.75f // 0.35..1.40 user-adjustable sensitivity
 )
 
 enum class RadarDotKind { PLAYER, REFUGEE, SAFE_ZONE, ENEMY, OBJECTIVE, BOSS }

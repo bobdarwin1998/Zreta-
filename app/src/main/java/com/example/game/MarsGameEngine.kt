@@ -128,8 +128,10 @@ class MarsGameEngine(
         }
         val dirY = if (input.moveY < -0.2f) input.moveY else -0.32f
         val len = hypot(dirX, dirY).coerceAtLeast(0.01f)
-        player.vx = (dirX / len) * 620f
-        player.vy = (dirY / len) * 520f
+        val sens = input.joystickSensitivity.coerceIn(0.35f, 1.40f)
+        val dashScale = 0.78f + sens * 0.28f
+        player.vx = (dirX / len) * 440f * dashScale
+        player.vy = (dirY / len) * 370f * dashScale
         player.onGround = false
         sound.play(RetroSoundEngine.Sfx.DASH)
         spawnBurst(
@@ -281,42 +283,51 @@ class MarsGameEngine(
         if (p.invulnTimer > 0f) p.invulnTimer -= dt
         if (p.hitFlash > 0f) p.hitFlash -= dt
 
-        // Horizontal movement
-        val moveX = if (abs(input.moveX) > 0.08f) input.moveX else 0f
-        val moveY = if (abs(input.moveY) > 0.08f) input.moveY else 0f
+        // Calibrated dual-stick sensitivity & smooth analog curve (easier precise walking & hovering)
+        val sensitivity = input.joystickSensitivity.coerceIn(0.35f, 1.40f)
+        val speedMult = 0.45f + sensitivity * 0.60f      // 0.35 -> 0.66x, 0.75 (default) -> 0.90x, 1.40 -> 1.29x
+        val accelMult = 0.55f + sensitivity * 0.55f
+        val rawMoveX = input.moveX.coerceIn(-1f, 1f)
+        val rawMoveY = input.moveY.coerceIn(-1f, 1f)
+        val moveX = applyStickCurve(rawMoveX, deadzone = 0.10f)
+        val moveY = applyStickCurve(rawMoveY, deadzone = 0.10f)
 
         val wasCrouching = p.crouching
-        p.crouching = p.onGround && moveY > 0.52f && abs(moveX) < 0.45f
+        p.crouching = p.onGround && rawMoveY > 0.55f && abs(rawMoveX) < 0.45f
         if (p.crouching && !wasCrouching) {
             p.y += (p.standingHeight - p.crouchHeight)
         } else if (!p.crouching && wasCrouching) {
             p.y -= (p.standingHeight - p.crouchHeight)
         }
 
-        // Jetpack thrust (Mini Militia feel: push left stick UP past -0.22 to ignite jetpack!)
-        val wantsThrust = moveY < -0.22f && p.fuel > 0.5f
+        // Jetpack thrust (Mini Militia feel: push left stick UP past -0.24 to ignite jetpack)
+        val wantsThrust = rawMoveY < -0.24f && p.fuel > 0.5f
         p.isThrusting = wantsThrust
 
         if (p.dashActiveTimer <= 0f) {
-            val maxRunSpeed = if (p.crouching) 120f else if (p.onGround) 285f else 335f
+            val maxRunSpeed = when {
+                p.crouching -> 88f
+                p.onGround -> 195f
+                else -> 225f
+            } * speedMult
             val targetVx = moveX * maxRunSpeed
-            val accel = if (p.onGround) 1900f else if (wantsThrust) 1250f else 820f
-            p.vx = moveTowards(p.vx, targetVx, accel * dt)
+            val baseAccel = if (p.onGround) 1020f else if (wantsThrust) 740f else 480f
+            p.vx = moveTowards(p.vx, targetVx, baseAccel * accelMult * dt)
         }
 
-        // Gravity & jetpack vertical force
-        val gravity = 820f
+        // Slightly lighter Martian gravity & controlled jetpack hover thrust
+        val gravity = 720f
         if (wantsThrust) {
-            val thrustPower = ((-moveY - 0.15f) / 0.85f).coerceIn(0.35f, 1.0f)
-            // Snappy kickoff boost from ground for instant Mini Militia responsiveness
+            val thrustPower = ((-rawMoveY - 0.18f) / 0.82f).coerceIn(0.30f, 1.0f)
+            val vertMult = (0.72f + sensitivity * 0.32f).coerceIn(0.80f, 1.20f)
             if (p.onGround || p.coyoteTimer > 0f) {
-                p.vy = -215f
+                p.vy = -170f * vertMult
                 p.onGround = false
                 p.coyoteTimer = 0f
             }
-            p.vy -= (gravity + 610f * thrustPower) * dt
-            p.vy = p.vy.coerceAtLeast(-390f)
-            val burnRate = 30f * (0.55f + 0.45f * thrustPower)
+            p.vy -= (gravity + 455f * thrustPower * vertMult) * dt
+            p.vy = p.vy.coerceAtLeast(-295f * vertMult)
+            val burnRate = 26f * (0.55f + 0.45f * thrustPower)
             p.fuel = (p.fuel - burnRate * dt).coerceAtLeast(0f)
             sound.play(RetroSoundEngine.Sfx.JET_THRUST)
 
@@ -337,9 +348,9 @@ class MarsGameEngine(
                 )
             }
         } else {
-            p.vy = (p.vy + gravity * dt).coerceAtMost(640f)
+            p.vy = (p.vy + gravity * dt).coerceAtMost(540f)
             // Fast ground recharge, gentle mid-air glide recharge
-            val recharge = if (p.onGround) progress.fuelRechargeRate * 1.45f else progress.fuelRechargeRate * 0.42f
+            val recharge = if (p.onGround) progress.fuelRechargeRate * 1.45f else progress.fuelRechargeRate * 0.45f
             p.fuel = (p.fuel + recharge * dt).coerceAtMost(p.maxFuel)
         }
 
@@ -372,7 +383,9 @@ class MarsGameEngine(
         // Determine aiming & firing (Right Stick > Tap Burst > Auto-Aim Assist)
         var shouldFire = false
         if (input.aimActive && hypot(input.aimX, input.aimY) > 0.14f) {
-            p.aimAngleRad = atan2(input.aimY, input.aimX)
+            val targetAngle = atan2(input.aimY, input.aimX)
+            val aimTurnRate = (8f + sensitivity * 16f) * dt
+            p.aimAngleRad = if (!p.isAiming) targetAngle else lerpAngle(p.aimAngleRad, targetAngle, aimTurnRate.coerceAtMost(1f))
             p.isAiming = true
             p.facingRight = cos(p.aimAngleRad) >= -0.02f
             shouldFire = input.fireHeld
@@ -1511,6 +1524,22 @@ class MarsGameEngine(
 
     private fun spawnText(x: Float, y: Float, text: String, color: Color) {
         floatingTexts += FloatingText(x, y, text, color)
+    }
+
+    private fun applyStickCurve(raw: Float, deadzone: Float): Float {
+        val mag = abs(raw)
+        if (mag <= deadzone) return 0f
+        val norm = ((mag - deadzone) / (1f - deadzone)).coerceIn(0f, 1f)
+        val curved = 0.42f * norm + 0.58f * norm * norm
+        return if (raw < 0f) -curved else curved
+    }
+
+    private fun lerpAngle(fromRad: Float, toRad: Float, t: Float): Float {
+        val twoPi = (PI * 2.0).toFloat()
+        var diff = (toRad - fromRad) % twoPi
+        if (diff > PI.toFloat()) diff -= twoPi
+        if (diff < -PI.toFloat()) diff += twoPi
+        return fromRad + diff * t
     }
 
     private fun moveTowards(current: Float, target: Float, maxDelta: Float): Float {

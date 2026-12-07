@@ -70,7 +70,8 @@ object LevelBuilder {
 
         val props = listOf(
             TerrainProp(60f, g, 240f, 120f, PropType.CRASHED_SHIP),
-            TerrainProp(410f, g, 42f, 56f, PropType.RED_CRYSTAL),
+            TerrainProp(320f, g, 190f, 118f, PropType.JUSK_SHUTTLE),
+            TerrainProp(540f, g, 42f, 56f, PropType.RED_CRYSTAL),
             TerrainProp(740f, g, 72f, 44f, PropType.CRATE_STACK),
             TerrainProp(1120f, g, 120f, 150f, PropType.BILLBOARD_ZFEED),
             TerrainProp(1680f, g, 46f, 64f, PropType.RED_CRYSTAL),
@@ -256,7 +257,7 @@ object LevelBuilder {
 
         val drills = mutableListOf(
             MiningDrillEntity(1, "VOLTX RIG-A", 1360f, g - 148f, hp = 240f * hm, maxHp = 240f * hm),
-            MiningDrillEntity(2, "ASTRAZ RIG-B", 2860f, g - 148f, hp = 290f * hm, maxHp = 290f * hm),
+            MiningDrillEntity(2, "JUSK RIG-B", 2860f, g - 148f, hp = 290f * hm, maxHp = 290f * hm),
             MiningDrillEntity(3, "CORE RIG-X", 4220f, g - 148f, hp = 340f * hm, maxHp = 340f * hm)
         )
 

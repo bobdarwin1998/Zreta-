@@ -69,7 +69,9 @@ fun ZretaMarsApp(
                 onOpenHangar = { viewModel.goHangar() },
                 onOpenCodex = { viewModel.goCodex() },
                 onWatchIntro = { viewModel.watchIntroStory() },
-                onToggleSound = { viewModel.toggleSound() }
+                onToggleSound = { viewModel.toggleSound() },
+                onToggleAutoAim = { viewModel.toggleAutoAim() },
+                onJoystickSensitivityChange = { viewModel.setJoystickSensitivity(it) }
             )
 
             is AppScreen.MissionSelect -> MissionSelectScreen(
@@ -108,6 +110,7 @@ fun ZretaMarsApp(
                 soundEngine = viewModel.soundEngine,
                 onToggleSound = { viewModel.toggleSound() },
                 onToggleAutoAim = { viewModel.toggleAutoAim() },
+                onJoystickSensitivityChange = { viewModel.setJoystickSensitivity(it) },
                 onMissionFinished = { viewModel.onMissionFinished(it) },
                 onRetry = { viewModel.startMissionDirect(screen.missionIndex) },
                 onVictoryContinue = { viewModel.showVictoryCutsceneThenNext(screen.missionIndex) },

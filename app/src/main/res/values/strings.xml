@@ -2,7 +2,7 @@
 <resources>
     <string name="app_name">Zreta\'s Mars</string>
     <string name="game_full_title">ZRETA\'S MARS ADVENTURE</string>
-    <string name="game_subtitle">2046 • 10 YEARS AFTER THE AI APOCALYPSE</string>
+    <string name="game_subtitle">2037 • SEQUEL TO ZRETA ORBITAL</string>
     <string name="btn_play_mission">LAUNCH MISSION</string>
     <string name="btn_missions">SECTOR MAP</string>
     <string name="btn_hangar">SHIP HANGAR</string>
@@ -18,13 +18,16 @@
     <string name="btn_next_mission">NEXT MISSION</string>
     <string name="btn_upgrade">UPGRADE</string>
     <string name="btn_repair">REPAIR HULL</string>
-    <string name="label_offline_badge">OFFLINE 32-BIT EDITION</string>
+    <string name="btn_done">DONE</string>
+    <string name="label_offline_badge">OFFLINE 32-BIT • LANDSCAPE OPS</string>
     <string name="label_paused">MISSION PAUSED</string>
+    <string name="label_settings">CONTROL SETTINGS</string>
     <string name="label_victory">MISSION COMPLETE</string>
     <string name="label_defeat">SIGNAL LOST</string>
     <string name="label_controls_hint">LEFT STICK: MOVE &amp; JETPACK • RIGHT STICK: 360° AIM &amp; FIRE</string>
     <string name="cd_zreta_hero">Zreta with jetpack and plasma blaster</string>
     <string name="cd_pause">Pause mission</string>
+    <string name="cd_settings">Open control settings</string>
     <string name="cd_sound_toggle">Toggle sound effects</string>
     <string name="cd_auto_aim">Toggle auto-aim assist</string>
     <string name="cd_back">Navigate back</string>

@@ -65,11 +65,15 @@ enum class MissionObjectiveType {
 }
 
 enum class SpeakerId(val displayName: String, val roleTag: String) {
-    NARRATOR("ARCHIVE 2046", "SOLAR LOG"),
-    ZRETA("ZRETA", "EARTH VANGUARD"),
+    NARRATOR("ARCHIVE 2037", "SOLAR LOG"),
+    ZRETA("ZRETA", "PROTOTYPE HERO"),
     LYRA("ELDER LYRA", "MARTIAN TRIBE"),
-    ZILONE("ZILONE JUSK", "ASTRAZ CEO"),
-    AI_TERMINAL("A.I. ECHO", "CORRUPTED HQ")
+    ZILONE("ZILONE JUSK", "JUSK AEROSPACE CEO"),
+    SHIFU("SHIFU", "NEURAL ARCHITECT"),
+    ARCHANA("DR. ARCHANA", "BIO-LAB DIRECTOR"),
+    KAN("KAN", "EX-MILITARY ALLY"),
+    SRETHA("SRETHA", "EARTH RELAY • 2037"),
+    AI_TERMINAL("A.I. ECHO", "RAVAN LAB RUIN")
 }
 
 data class CutsceneLine(
@@ -132,6 +136,7 @@ data class PlayerProgress(
     val shipRepairTier: Int = 0, // 0..5 -> 0%..100%
     val soundEnabled: Boolean = true,
     val autoAimEnabled: Boolean = false,
+    val joystickSensitivity: Float = 0.75f, // 0.35f..1.40f adjustable twin-stick sensitivity
     val difficulty: Difficulty = Difficulty.RANGER,
     val hasSeenIntro: Boolean = false
 ) {

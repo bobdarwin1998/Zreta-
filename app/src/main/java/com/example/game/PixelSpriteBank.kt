@@ -48,6 +48,9 @@ class PixelSpriteBank(resources: Resources) {
     // Cutscene portraits
     val lyraPortrait: ImageBitmap
     val zilonePortrait: ImageBitmap
+    val shifuPortrait: ImageBitmap
+    val archanaPortrait: ImageBitmap
+    val kanPortrait: ImageBitmap
     val aiPortrait: ImageBitmap
 
     init {
@@ -77,6 +80,9 @@ class PixelSpriteBank(resources: Resources) {
 
         lyraPortrait = buildLyraPortrait()
         zilonePortrait = buildZilonePortrait()
+        shifuPortrait = buildShifuPortrait()
+        archanaPortrait = buildArchanaPortrait()
+        kanPortrait = buildKanPortrait()
         aiPortrait = buildAiPortrait()
     }
 
@@ -506,6 +512,116 @@ class PixelSpriteBank(resources: Resources) {
                 "KcD..C.CC.C..DcK",
                 "KcDDDDDDDDDDDDcK",
                 "KccccccccccccccK",
+                "KKKKKKKKKKKKKKKK"
+            ),
+            pal
+        )
+    }
+
+    private fun buildShifuPortrait(): ImageBitmap {
+        val pal = mapOf(
+            '.' to 0xFF0E1A24.toInt(),
+            'K' to 0xFF080C10.toInt(),
+            'H' to 0xFF1F2937.toInt(),
+            'h' to 0xFF64748B.toInt(),
+            'S' to 0xFFE5B896.toInt(),
+            's' to 0xFFC2906C.toInt(),
+            'G' to 0xFF38BDF8.toInt(),
+            'g' to 0xFFBAE6FD.toInt(),
+            'J' to 0xFF0F766E.toInt(),
+            'j' to 0xFF14B8A6.toInt(),
+            'W' to 0xFFE2E8F0.toInt()
+        )
+        return renderGrid(
+            listOf(
+                "....KKKKKKKK....",
+                "...KHHhhhhHHK...",
+                "..KHHHHHHHHHHK..",
+                "..KHhSSSSSShHK..",
+                "..KHSSSSSSSSHK..",
+                "..KGGGgKKgGGGK..",
+                "..KGGgSKKSgGGK..",
+                "..KHSSSSSSSSHK..",
+                "..KHSSsKKsSSHK..",
+                "...KSSssssSSK...",
+                "...KhhSSSShhK...",
+                "..KJJWWKKWWJJK..",
+                ".KJJjWWjjWWjJJK.",
+                ".KJJJWWWWWWJJJK.",
+                "KJJJJjWWWWjJJJJK",
+                "KKKKKKKKKKKKKKKK"
+            ),
+            pal
+        )
+    }
+
+    private fun buildArchanaPortrait(): ImageBitmap {
+        val pal = mapOf(
+            '.' to 0xFF161326.toInt(),
+            'K' to 0xFF090710.toInt(),
+            'H' to 0xFF1C1216.toInt(),
+            'h' to 0xFF4A3138.toInt(),
+            'S' to 0xFFD99E73.toInt(),
+            's' to 0xFFB07850.toInt(),
+            'E' to 0xFF111827.toInt(),
+            'B' to 0xFFC084FC.toInt(),
+            'W' to 0xFFF1F5F9.toInt(),
+            'w' to 0xFFCBD5E1.toInt(),
+            'T' to 0xFF0D9488.toInt()
+        )
+        return renderGrid(
+            listOf(
+                "....KKKKKKKK....",
+                "...KHHhhhhHHK...",
+                "..KHHHHHHHHHHK..",
+                "..KHHSSSSSSHHK..",
+                "..KHSssBBssSHK..",
+                "..KHSSSSSSSSHK..",
+                "..KHSEsKKsESHK..",
+                "..KHSSSSSSSSHK..",
+                "..KHssSSSSssHK..",
+                "..KHHsSKKSsHHK..",
+                "...KHsSSSSsHK...",
+                "..KWWTTKKTTWWK..",
+                ".KWWwTTTTTTwWWK.",
+                ".KWWWwTTTTwWWWK.",
+                "KWWWWWwTTwWWWWWK",
+                "KKKKKKKKKKKKKKKK"
+            ),
+            pal
+        )
+    }
+
+    private fun buildKanPortrait(): ImageBitmap {
+        val pal = mapOf(
+            '.' to 0xFF1E1712.toInt(),
+            'K' to 0xFF0A0806.toInt(),
+            'H' to 0xFF1C1917.toInt(),
+            'h' to 0xFF44403C.toInt(),
+            'S' to 0xFFD69A6E.toInt(),
+            's' to 0xFF9F6B46.toInt(),
+            'E' to 0xFF0F172A.toInt(),
+            'M' to 0xFF4D5D3B.toInt(),
+            'm' to 0xFF2E3822.toInt(),
+            'A' to 0xFFFFB300.toInt()
+        )
+        return renderGrid(
+            listOf(
+                "....KKKKKKKK....",
+                "...KHHhhhhHHK...",
+                "..KHHHHHHHHHHK..",
+                "..KHSSSSSSSSHK..",
+                "..KHSSSSSSSSHK..",
+                "..KHSsEKKESsHK..",
+                "..KHSSSSSSSSHK..",
+                "..KHSSsSSsSSHK..",
+                "..KHHssssssHHK..",
+                "...KHssKKssHK...",
+                "...KHHssssHHK...",
+                "..KMMAAKKAAmMK..",
+                ".KMMMMmAAmMMMMK.",
+                ".KmmMMMMMMMMmmK.",
+                "KmmmMMMAAmMMmmmK",
                 "KKKKKKKKKKKKKKKK"
             ),
             pal

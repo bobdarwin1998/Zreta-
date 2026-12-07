@@ -102,4 +102,55 @@ class MarsGameEngineTest {
         assertTrue(engine.cameraX.isFinite())
         assertTrue(engine.cameraY.isFinite())
     }
+
+    @Test
+    fun joystickSensitivityScalesMovementSmoothlyAndDefaultIsControlled() {
+        val sound = RetroSoundEngine().apply { enabled = false }
+        val mission = CampaignRepository.getMission(0)
+
+        fun travelDistance(sensitivity: Float): Float {
+            val engine = MarsGameEngine(mission, PlayerProgress(joystickSensitivity = sensitivity), sound)
+            // Settle on ground first
+            repeat(15) { engine.step(1f / 60f, ControlInput(joystickSensitivity = sensitivity), 1200f, 610f) }
+            val startX = engine.player.x
+            repeat(60) {
+                engine.step(
+                    1f / 60f,
+                    ControlInput(moveX = 1.0f, joystickSensitivity = sensitivity),
+                    1200f,
+                    610f
+                )
+            }
+            return engine.player.x - startX
+        }
+
+        val slowDist = travelDistance(0.45f)
+        val defaultDist = travelDistance(0.75f)
+        val fastDist = travelDistance(1.30f)
+
+        assertTrue("Expected slow ($slowDist) < default ($defaultDist)", slowDist < defaultDist)
+        assertTrue("Expected default ($defaultDist) < fast ($fastDist)", defaultDist < fastDist)
+        assertTrue("Expected default 1s run ($defaultDist) to be calmer than old 285/s speed", defaultDist in 110f..205f)
+    }
+
+    @Test
+    fun prequelCharactersAndCodexEntriesAreConnectedAndValid() {
+        val allSpeakers = buildSet {
+            CampaignRepository.introCutsceneLines.forEach { add(it.speaker) }
+            CampaignRepository.missions.forEach { m ->
+                m.briefingLines.forEach { add(it.speaker) }
+                m.victoryLines.forEach { add(it.speaker) }
+            }
+        }
+        assertTrue(com.example.data.SpeakerId.SHIFU in allSpeakers)
+        assertTrue(com.example.data.SpeakerId.ARCHANA in allSpeakers)
+        assertTrue(com.example.data.SpeakerId.KAN in allSpeakers)
+        assertTrue(com.example.data.SpeakerId.SRETHA in allSpeakers)
+
+        val codexIds = CampaignRepository.codexEntries.map { it.id }
+        assertTrue(codexIds.size == codexIds.toSet().size)
+        for (m in CampaignRepository.missions) {
+            assertTrue("Missing codex id ${m.unlocksCodexId}", m.unlocksCodexId in codexIds)
+        }
+    }
 }

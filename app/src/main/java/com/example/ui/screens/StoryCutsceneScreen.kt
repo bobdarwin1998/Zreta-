@@ -41,7 +41,10 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
@@ -115,6 +118,10 @@ fun StoryCutsceneScreen(
         SpeakerId.ZRETA -> PlasmaCyan
         SpeakerId.LYRA -> SanctuaryEmerald
         SpeakerId.ZILONE -> CoreDangerRed
+        SpeakerId.SHIFU -> Color(0xFF38BDF8)
+        SpeakerId.ARCHANA -> Color(0xFFC084FC)
+        SpeakerId.KAN -> SolarAmber
+        SpeakerId.SRETHA -> Color(0xFFFFD166)
         SpeakerId.AI_TERMINAL -> SolarAmber
         SpeakerId.NARRATOR -> MarsOchre
     }
@@ -239,6 +246,21 @@ fun StoryCutsceneScreen(
                                 contentScale = ContentScale.Crop,
                                 filterQuality = FilterQuality.None
                             )
+                            SpeakerId.SRETHA -> Box(modifier = Modifier.fillMaxSize()) {
+                                Image(
+                                    bitmap = sprites.zretaPortrait,
+                                    contentDescription = currentLine.speaker.displayName,
+                                    modifier = Modifier.fillMaxSize(),
+                                    contentScale = ContentScale.Crop,
+                                    filterQuality = FilterQuality.None,
+                                    colorFilter = ColorFilter.tint(Color(0x33FFD166))
+                                )
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .background(Color(0x22FFD166))
+                                )
+                            }
                             SpeakerId.LYRA -> Image(
                                 bitmap = sprites.lyraPortrait,
                                 contentDescription = currentLine.speaker.displayName,
@@ -248,6 +270,27 @@ fun StoryCutsceneScreen(
                             )
                             SpeakerId.ZILONE -> Image(
                                 bitmap = sprites.zilonePortrait,
+                                contentDescription = currentLine.speaker.displayName,
+                                modifier = Modifier.fillMaxSize(),
+                                contentScale = ContentScale.Crop,
+                                filterQuality = FilterQuality.None
+                            )
+                            SpeakerId.SHIFU -> Image(
+                                bitmap = sprites.shifuPortrait,
+                                contentDescription = currentLine.speaker.displayName,
+                                modifier = Modifier.fillMaxSize(),
+                                contentScale = ContentScale.Crop,
+                                filterQuality = FilterQuality.None
+                            )
+                            SpeakerId.ARCHANA -> Image(
+                                bitmap = sprites.archanaPortrait,
+                                contentDescription = currentLine.speaker.displayName,
+                                modifier = Modifier.fillMaxSize(),
+                                contentScale = ContentScale.Crop,
+                                filterQuality = FilterQuality.None
+                            )
+                            SpeakerId.KAN -> Image(
+                                bitmap = sprites.kanPortrait,
                                 contentDescription = currentLine.speaker.displayName,
                                 modifier = Modifier.fillMaxSize(),
                                 contentScale = ContentScale.Crop,
@@ -297,7 +340,10 @@ fun StoryCutsceneScreen(
                     text = currentLine.text.take(visibleChars),
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.height(104.dp)
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(112.dp)
+                        .verticalScroll(rememberScrollState())
                 )
 
                 Spacer(Modifier.height(10.dp))
