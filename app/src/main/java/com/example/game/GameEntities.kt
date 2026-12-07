@@ -3,6 +3,11 @@ package com.example.game
 import androidx.compose.ui.graphics.Color
 import com.example.data.MissionObjectiveType
 import com.example.data.WeaponType
+import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.atan2
+import kotlin.math.cos
+import kotlin.math.sin
 
 enum class PlatformStyle {
     MARS_ROCK,
@@ -231,11 +236,138 @@ class PlayerState(
     var railAmmo: Int = 6
     var fireCooldown: Float = 0f
     var muzzleFlashTimer: Float = 0f
+    var aimHoldTimer: Float = 0f
     var dashCooldown: Float = 0f
     var dashActiveTimer: Float = 0f
     var invulnTimer: Float = 0f
     var animTimer: Float = 0f
     var hitFlash: Float = 0f
+}
+
+enum class AimSector {
+    UP,        // Straight up (~ -90°)
+    UP_DIAG,   // Up-forward (~ -45°)
+    FORWARD,   // Horizontal (~ 0°)
+    DOWN_DIAG, // Down-forward (~ +45°)
+    DOWN       // Straight down (~ +90°)
+}
+
+enum class ZretaVisualPose {
+    IDLE,
+    RUN,
+    JET_TAKEOFF,
+    JET_FLY,
+    HURT,
+    HURT_JET,
+    STAND_UP,
+    STAND_UP_DIAG,
+    STAND_FWD,
+    STAND_DOWN_DIAG,
+    STAND_DOWN,
+    CROUCH_UP_DIAG,
+    CROUCH_FWD,
+    CROUCH_DOWN_DIAG,
+    JET_UP,
+    JET_UP_DIAG,
+    JET_AIM_FWD,
+    JET_SHOOT_FWD,
+    JET_DOWN_DIAG
+}
+
+/**
+ * Exact world-space metrics relative to player (cx = x + width/2, bottomY = y + height)
+ * measured at uniform sprite scale (88 world units / 164px standing idle height).
+ * Positive values are forward (flipped automatically when facing left) and upward from feet.
+ */
+data class ZretaPoseMetrics(
+    val pose: ZretaVisualPose,
+    val torsoShiftForward: Float,
+    val muzzleForward: Float,
+    val muzzleUpFromBottom: Float
+)
+
+/**
+ * Single source of truth shared by physics (bullet/grenade spawning) and renderer
+ * (directional sprite selection, torso centering, laser sight origin, and muzzle glow)
+ * so projectiles ALWAYS emerge from the exact tip of Zreta's blaster in every direction.
+ */
+object ZretaPoseResolver {
+
+    fun aimSectorFor(aimAngleRad: Float): AimSector {
+        val localDx = abs(cos(aimAngleRad))
+        val localDy = sin(aimAngleRad) // -1 = UP, +1 = DOWN
+        val pitchDeg = atan2(localDy, localDx) * (180f / PI.toFloat())
+        return when {
+            pitchDeg <= -64f -> AimSector.UP
+            pitchDeg <= -20f -> AimSector.UP_DIAG
+            pitchDeg < 20f -> AimSector.FORWARD
+            pitchDeg < 64f -> AimSector.DOWN_DIAG
+            else -> AimSector.DOWN
+        }
+    }
+
+    fun resolve(p: PlayerState): ZretaPoseMetrics {
+        val showAimPose = p.isAiming || p.isFiring || p.muzzleFlashTimer > 0f || p.aimHoldTimer > 0f
+        if (!showAimPose && p.hitFlash > 0.04f) {
+            return if (p.onGround) {
+                ZretaPoseMetrics(ZretaVisualPose.HURT, -1.9f, 20f, 52f)
+            } else {
+                ZretaPoseMetrics(ZretaVisualPose.HURT_JET, -1.9f, 20f, 52f)
+            }
+        }
+
+        if (showAimPose) {
+            val sector = aimSectorFor(p.aimAngleRad)
+            val firing = p.isFiring || p.muzzleFlashTimer > 0f
+            return when {
+                p.crouching && p.onGround -> when (sector) {
+                    AimSector.UP -> ZretaPoseMetrics(ZretaVisualPose.STAND_UP, -4.2f, 10.2f, 88.0f)
+                    AimSector.UP_DIAG -> ZretaPoseMetrics(ZretaVisualPose.CROUCH_UP_DIAG, 0.7f, 19.3f, 71.0f)
+                    AimSector.FORWARD -> ZretaPoseMetrics(ZretaVisualPose.CROUCH_FWD, -2.3f, 17.7f, 44.2f)
+                    AimSector.DOWN_DIAG -> ZretaPoseMetrics(ZretaVisualPose.CROUCH_DOWN_DIAG, -0.3f, 20.5f, 31.1f)
+                    AimSector.DOWN -> ZretaPoseMetrics(ZretaVisualPose.STAND_DOWN, -2.4f, 13.1f, 24.7f)
+                }
+                !p.onGround || p.isThrusting -> when (sector) {
+                    AimSector.UP -> ZretaPoseMetrics(ZretaVisualPose.JET_UP, -4.2f, 9.1f, 88.9f)
+                    AimSector.UP_DIAG -> ZretaPoseMetrics(ZretaVisualPose.JET_UP_DIAG, -1.2f, 18.4f, 89.4f)
+                    AimSector.FORWARD -> if (firing) {
+                        ZretaPoseMetrics(ZretaVisualPose.JET_SHOOT_FWD, 0.8f, 21.9f, 59.7f)
+                    } else {
+                        ZretaPoseMetrics(ZretaVisualPose.JET_AIM_FWD, 4.5f, 31.6f, 65.8f)
+                    }
+                    AimSector.DOWN_DIAG -> ZretaPoseMetrics(ZretaVisualPose.JET_DOWN_DIAG, -0.8f, 18.5f, 35.8f)
+                    AimSector.DOWN -> ZretaPoseMetrics(ZretaVisualPose.STAND_DOWN, -2.4f, 13.1f, 24.7f)
+                }
+                else -> when (sector) {
+                    AimSector.UP -> ZretaPoseMetrics(ZretaVisualPose.STAND_UP, -4.2f, 10.2f, 88.0f)
+                    AimSector.UP_DIAG -> ZretaPoseMetrics(ZretaVisualPose.STAND_UP_DIAG, -0.6f, 19.3f, 82.1f)
+                    AimSector.FORWARD -> ZretaPoseMetrics(ZretaVisualPose.STAND_FWD, 3.5f, 29.3f, 67.5f)
+                    AimSector.DOWN_DIAG -> ZretaPoseMetrics(ZretaVisualPose.STAND_DOWN_DIAG, 2.5f, 25.2f, 43.5f)
+                    AimSector.DOWN -> ZretaPoseMetrics(ZretaVisualPose.STAND_DOWN, -2.4f, 13.1f, 24.7f)
+                }
+            }
+        }
+
+        return when {
+            p.crouching && p.onGround -> ZretaPoseMetrics(ZretaVisualPose.CROUCH_FWD, -2.3f, 17.7f, 44.2f)
+            p.isThrusting -> if (p.vy < -140f) {
+                ZretaPoseMetrics(ZretaVisualPose.JET_FLY, -1.0f, 18f, 56f)
+            } else {
+                ZretaPoseMetrics(ZretaVisualPose.JET_TAKEOFF, -1.0f, 18f, 56f)
+            }
+            !p.onGround -> ZretaPoseMetrics(ZretaVisualPose.JET_FLY, -1.0f, 18f, 56f)
+            abs(p.vx) > 24f -> ZretaPoseMetrics(ZretaVisualPose.RUN, -1.0f, 20f, 54f)
+            else -> ZretaPoseMetrics(ZretaVisualPose.IDLE, -1.0f, 19f, 52f)
+        }
+    }
+
+    fun muzzleWorldPos(p: PlayerState): Pair<Float, Float> {
+        val m = resolve(p)
+        val cx = p.x + p.width / 2f
+        val bottomY = p.y + p.height
+        val dir = if (p.facingRight) 1f else -1f
+        return (cx + m.muzzleForward * dir) to (bottomY - m.muzzleUpFromBottom)
+    }
 }
 
 data class ControlInput(

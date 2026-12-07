@@ -147,8 +147,7 @@ class MarsGameEngine(
         if (player.grenades <= 0 || outcomeResult != null || isPaused) return
         player.grenades -= 1
         val angle = player.aimAngleRad
-        val startX = player.x + player.width / 2f + cos(angle) * 20f
-        val startY = player.y + player.height * 0.36f + sin(angle) * 20f
+        val (startX, startY) = ZretaPoseResolver.muzzleWorldPos(player)
         val throwSpeed = 520f
         grenades += GrenadeEntity(
             x = startX,
@@ -278,6 +277,7 @@ class MarsGameEngine(
         val p = player
         if (p.fireCooldown > 0f) p.fireCooldown -= dt
         if (p.muzzleFlashTimer > 0f) p.muzzleFlashTimer -= dt
+        if (p.aimHoldTimer > 0f) p.aimHoldTimer -= dt
         if (p.dashCooldown > 0f) p.dashCooldown -= dt
         if (p.dashActiveTimer > 0f) p.dashActiveTimer -= dt
         if (p.invulnTimer > 0f) p.invulnTimer -= dt
@@ -384,34 +384,42 @@ class MarsGameEngine(
         var shouldFire = false
         if (input.aimActive && hypot(input.aimX, input.aimY) > 0.14f) {
             val targetAngle = atan2(input.aimY, input.aimX)
-            val aimTurnRate = (8f + sensitivity * 16f) * dt
-            p.aimAngleRad = if (!p.isAiming) targetAngle else lerpAngle(p.aimAngleRad, targetAngle, aimTurnRate.coerceAtMost(1f))
+            val aimTurnRate = (10f + sensitivity * 18f) * dt
+            p.aimAngleRad = if (!p.isAiming && p.aimHoldTimer <= 0f) {
+                targetAngle
+            } else {
+                lerpAngle(p.aimAngleRad, targetAngle, aimTurnRate.coerceAtMost(1f))
+            }
             p.isAiming = true
-            p.facingRight = cos(p.aimAngleRad) >= -0.02f
+            updateFacingFromAngle(p, p.aimAngleRad)
             shouldFire = input.fireHeld
         } else if (tapShootTimer > 0f) {
             p.aimAngleRad = tapAimAngle
             p.isAiming = true
-            p.facingRight = cos(p.aimAngleRad) >= -0.02f
+            updateFacingFromAngle(p, p.aimAngleRad)
             shouldFire = true
         } else if (input.autoAimEnabled) {
             val targetAngle = findNearestThreatAngle(p.x + p.width / 2f, p.y + p.height * 0.36f, 640f)
             if (targetAngle != null) {
                 p.aimAngleRad = targetAngle
                 p.isAiming = true
-                p.facingRight = cos(targetAngle) >= -0.02f
+                updateFacingFromAngle(p, targetAngle)
                 shouldFire = true
             } else {
                 p.isAiming = false
-                if (abs(moveX) > 0.12f) p.facingRight = moveX > 0f
-                p.aimAngleRad = if (p.facingRight) 0f else PI.toFloat()
+                if (p.aimHoldTimer <= 0f) {
+                    if (abs(moveX) > 0.12f) p.facingRight = moveX > 0f
+                    p.aimAngleRad = if (p.facingRight) 0f else PI.toFloat()
+                }
             }
         } else {
             p.isAiming = false
-            if (abs(moveX) > 0.12f) {
-                p.facingRight = moveX > 0f
+            if (p.aimHoldTimer <= 0f) {
+                if (abs(moveX) > 0.12f) {
+                    p.facingRight = moveX > 0f
+                }
+                p.aimAngleRad = if (p.facingRight) 0f else PI.toFloat()
             }
-            p.aimAngleRad = if (p.facingRight) 0f else PI.toFloat()
         }
 
         p.isFiring = shouldFire
@@ -462,10 +470,10 @@ class MarsGameEngine(
         }
         p.fireCooldown = w.fireCooldown / progress.fireRateMultiplier
         p.muzzleFlashTimer = 0.09f
+        p.aimHoldTimer = 0.24f
 
         val baseAngle = p.aimAngleRad
-        val muzzleX = p.x + p.width / 2f + cos(baseAngle) * 32f
-        val muzzleY = p.y + p.height * 0.34f + sin(baseAngle) * 26f
+        val (muzzleX, muzzleY) = ZretaPoseResolver.muzzleWorldPos(p)
         val dmg = w.baseDamage * progress.damageMultiplier
 
         for (i in 0 until w.spreadCount) {
@@ -1540,6 +1548,16 @@ class MarsGameEngine(
         if (diff > PI.toFloat()) diff -= twoPi
         if (diff < -PI.toFloat()) diff += twoPi
         return fromRad + diff * t
+    }
+
+    private fun updateFacingFromAngle(p: PlayerState, angleRad: Float) {
+        val c = cos(angleRad)
+        // Small hysteresis deadband near straight up/down (-90° / +90°) prevents jittery flipping
+        if (c > 0.08f) {
+            p.facingRight = true
+        } else if (c < -0.08f) {
+            p.facingRight = false
+        }
     }
 
     private fun moveTowards(current: Float, target: Float, maxDelta: Float): Float {

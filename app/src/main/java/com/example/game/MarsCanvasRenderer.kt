@@ -826,45 +826,61 @@ class MarsCanvasRenderer(private val sprites: PixelSpriteBank) {
         val shadowAlpha = if (p.onGround) 0.42f else 0.16f
         drawOval(Color.Black.copy(alpha = shadowAlpha), Offset(cx - 19f, bottomY - 5f), Size(38f, 10f))
 
-        // Select the exact matching frame from Zreta's 9 real pixel-art frames!
-        val sprite: ImageBitmap = when {
-            p.crouching && p.onGround ->
-                if (((t * 4f).toInt() % 2) == 0) sprites.zretaCrouch1 else sprites.zretaCrouch2
-            p.muzzleFlashTimer > 0f -> sprites.zretaJetShoot
-            p.isAiming || p.isFiring -> sprites.zretaJetAim
-            p.isThrusting ->
-                if (p.vy < -150f) sprites.zretaJetFly else sprites.zretaJetTakeoff
-            !p.onGround -> sprites.zretaJetFly
-            abs(p.vx) > 28f ->
-                if (((p.animTimer * 8.5f).toInt() % 2) == 0) sprites.zretaRun1 else sprites.zretaRun2
-            else -> sprites.zretaIdle
+        // Resolve exact directional pose, torso centering, and muzzle barrel tip (shared with bullet spawning!)
+        val metrics = ZretaPoseResolver.resolve(p)
+        val sprite: ImageBitmap = when (metrics.pose) {
+            ZretaVisualPose.IDLE -> sprites.zretaIdle
+            ZretaVisualPose.RUN -> if (((p.animTimer * 8.5f).toInt() % 2) == 0) sprites.zretaRun1 else sprites.zretaRun2
+            ZretaVisualPose.JET_TAKEOFF -> sprites.zretaJetTakeoff
+            ZretaVisualPose.JET_FLY -> sprites.zretaJetFly
+            ZretaVisualPose.HURT -> sprites.zretaHurt
+            ZretaVisualPose.HURT_JET -> sprites.zretaHurtJet
+            ZretaVisualPose.STAND_UP -> sprites.zretaStandUp
+            ZretaVisualPose.STAND_UP_DIAG -> sprites.zretaStandUpDiag
+            ZretaVisualPose.STAND_FWD -> sprites.zretaStandFwd
+            ZretaVisualPose.STAND_DOWN_DIAG -> sprites.zretaStandDownDiag
+            ZretaVisualPose.STAND_DOWN -> sprites.zretaStandDown
+            ZretaVisualPose.CROUCH_UP_DIAG -> sprites.zretaCrouchUpDiag
+            ZretaVisualPose.CROUCH_FWD -> if (((t * 4f).toInt() % 2) == 0) sprites.zretaCrouch1 else sprites.zretaCrouch2
+            ZretaVisualPose.CROUCH_DOWN_DIAG -> sprites.zretaCrouchDownDiag
+            ZretaVisualPose.JET_UP -> sprites.zretaJetUp
+            ZretaVisualPose.JET_UP_DIAG -> sprites.zretaJetUpDiag
+            ZretaVisualPose.JET_AIM_FWD -> sprites.zretaJetAim
+            ZretaVisualPose.JET_SHOOT_FWD -> sprites.zretaJetFwd
+            ZretaVisualPose.JET_DOWN_DIAG -> sprites.zretaJetDownDiag
         }
 
-        // Preserve uniform pixel scale relative to standing frame (164px native height -> 88 world units)
+        // Preserve uniform pixel scale relative to standing idle frame (164px native height -> 88 world units)
         val scalePerPx = 88f / sprites.zretaIdle.height.toFloat()
         val drawW = sprite.width * scalePerPx
         val drawH = sprite.height * scalePerPx
 
-        // Shift forward-aiming frames slightly so Zreta's torso stays perfectly centered on hitbox!
-        val torsoShift = when (sprite) {
-            sprites.zretaJetAim -> if (p.facingRight) 10f else -10f
-            sprites.zretaJetShoot -> if (p.facingRight) 14f else -14f
-            else -> 0f
-        }
+        // Pin torso consistently over hitbox center across every aiming angle so Zreta never jitters!
+        val dir = if (p.facingRight) 1f else -1f
+        val torsoShift = metrics.torsoShiftForward * dir
 
-        // Jetpack plasma glow under nozzle
+        // Jetpack plasma glow under nozzle (also renders live exhaust when hovering & shooting straight down!)
         if (p.isThrusting || p.dashActiveTimer > 0f) {
-            val nozX = cx + (if (p.facingRight) -15f else 15f)
-            val nozY = bottomY - drawH * 0.34f
+            val nozX = cx - 15f * dir
+            val nozY = bottomY - 30f
+            val glowR = if (p.dashActiveTimer > 0f) 46f else 30f
             drawCircle(
                 brush = Brush.radialGradient(
                     listOf(PlasmaCyan.copy(alpha = 0.65f), Color.Transparent),
                     center = Offset(nozX, nozY),
-                    radius = if (p.dashActiveTimer > 0f) 46f else 30f
+                    radius = glowR
                 ),
-                radius = if (p.dashActiveTimer > 0f) 46f else 30f,
+                radius = glowR,
                 center = Offset(nozX, nozY)
             )
+            if (metrics.pose == ZretaVisualPose.STAND_DOWN) {
+                val flameH = 14f + abs(sin(t * 28f)) * 9f
+                drawOval(
+                    color = PlasmaCyanGlow,
+                    topLeft = Offset(nozX - 4.5f, nozY - 4f),
+                    size = Size(9f, flameH)
+                )
+            }
         }
 
         // Dash shimmer ring
@@ -872,16 +888,18 @@ class MarsCanvasRenderer(private val sprites: PixelSpriteBank) {
             drawCircle(PlasmaCyanGlow.copy(alpha = 0.4f), 46f, Offset(cx, bottomY - drawH * 0.5f), style = Stroke(3f))
         }
 
-        // Mini Militia 360-degree laser sight & glowing target reticle!
-        val shoulderX = cx
-        val shoulderY = p.y + p.height * 0.35f
-        val sightDist = if (p.isAiming) 185f else 75f
-        val retX = shoulderX + cos(p.aimAngleRad) * sightDist
-        val retY = shoulderY + sin(p.aimAngleRad) * sightDist
+        // Exact gun barrel tip in world coordinates (identical to bullet spawn origin!)
+        val muzzleX = cx + metrics.muzzleForward * dir
+        val muzzleY = bottomY - metrics.muzzleUpFromBottom
+
+        // Mini Militia 360-degree laser sight & glowing target reticle directly out of the gun barrel!
+        val sightDist = if (p.isAiming) 165f else 68f
+        val retX = muzzleX + cos(p.aimAngleRad) * sightDist
+        val retY = muzzleY + sin(p.aimAngleRad) * sightDist
         if (p.isAiming || p.isFiring) {
             drawLine(
-                color = PlasmaCyan.copy(alpha = 0.42f),
-                start = Offset(shoulderX + cos(p.aimAngleRad) * 28f, shoulderY + sin(p.aimAngleRad) * 28f),
+                color = PlasmaCyan.copy(alpha = 0.48f),
+                start = Offset(muzzleX, muzzleY),
                 end = Offset(retX, retY),
                 strokeWidth = 2f,
                 pathEffect = PathEffect.dashPathEffect(floatArrayOf(8f, 8f))
@@ -902,6 +920,19 @@ class MarsCanvasRenderer(private val sprites: PixelSpriteBank) {
                 facingRight = p.facingRight,
                 colorFilter = if (p.hitFlash > 0f) hitFilter else null
             )
+        }
+
+        // Crisp dynamic plasma flash directly over the active barrel tip when firing
+        if (p.muzzleFlashTimer > 0f) {
+            val flashColor = when (p.activeWeapon) {
+                com.example.data.WeaponType.PULSE_PISTOL -> PlasmaCyanGlow
+                com.example.data.WeaponType.SCATTER_BLASTER -> SolarGold
+                com.example.data.WeaponType.ION_RAILGUN -> Color(0xFFD8B4FE)
+            }
+            val fAlpha = (p.muzzleFlashTimer / 0.09f).coerceIn(0f, 1f)
+            val fRad = (if (p.activeWeapon == com.example.data.WeaponType.SCATTER_BLASTER) 14f else 10f) * (0.6f + 0.4f * fAlpha)
+            drawCircle(flashColor.copy(alpha = 0.55f * fAlpha), fRad, Offset(muzzleX, muzzleY))
+            drawCircle(Color.White.copy(alpha = 0.9f * fAlpha), fRad * 0.42f, Offset(muzzleX, muzzleY))
         }
     }
 

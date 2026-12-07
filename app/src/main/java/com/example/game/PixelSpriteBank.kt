@@ -15,7 +15,7 @@ import com.example.R
  */
 class PixelSpriteBank(resources: Resources) {
 
-    // Zreta's 9 real animation frames
+    // Zreta's base animation frames
     val zretaIdle: ImageBitmap = loadCrisp(resources, R.drawable.sprite_zreta_idle)
     val zretaRun1: ImageBitmap = loadCrisp(resources, R.drawable.sprite_zreta_run1)
     val zretaRun2: ImageBitmap = loadCrisp(resources, R.drawable.sprite_zreta_run2)
@@ -26,6 +26,23 @@ class PixelSpriteBank(resources: Resources) {
     val zretaCrouch1: ImageBitmap = loadCrisp(resources, R.drawable.sprite_zreta_crouch1)
     val zretaCrouch2: ImageBitmap = loadCrisp(resources, R.drawable.sprite_zreta_crouch2)
     val zretaPortrait: ImageBitmap = loadCrisp(resources, R.drawable.sprite_zreta_portrait)
+
+    // Zreta's 5-way directional aiming/shooting frames (mirrored left/right for full 8-way + 360° alignment)
+    val zretaStandUp: ImageBitmap = loadCrisp(resources, R.drawable.sprite_zreta_stand_up)
+    val zretaStandUpDiag: ImageBitmap = loadCrisp(resources, R.drawable.sprite_zreta_stand_up_diag)
+    val zretaStandFwd: ImageBitmap = loadCrisp(resources, R.drawable.sprite_zreta_stand_fwd)
+    val zretaStandDownDiag: ImageBitmap = loadCrisp(resources, R.drawable.sprite_zreta_stand_down_diag)
+    val zretaStandDown: ImageBitmap = loadCrisp(resources, R.drawable.sprite_zreta_stand_down)
+    val zretaCrouchUpDiag: ImageBitmap = loadCrisp(resources, R.drawable.sprite_zreta_crouch_up_diag)
+    val zretaCrouchDownDiag: ImageBitmap = loadCrisp(resources, R.drawable.sprite_zreta_crouch_down_diag)
+    val zretaJetUp: ImageBitmap = loadCrisp(resources, R.drawable.sprite_zreta_jet_up)
+    val zretaJetUpDiag: ImageBitmap = loadCrisp(resources, R.drawable.sprite_zreta_jet_up_diag)
+    val zretaJetFwd: ImageBitmap = loadCrisp(resources, R.drawable.sprite_zreta_jet_fwd)
+    val zretaJetDownDiag: ImageBitmap = loadCrisp(resources, R.drawable.sprite_zreta_jet_down_diag)
+
+    // Zreta's hit/recoil frames
+    val zretaHurt: ImageBitmap = loadCrisp(resources, R.drawable.sprite_zreta_hurt)
+    val zretaHurtJet: ImageBitmap = loadCrisp(resources, R.drawable.sprite_zreta_hurt_jet)
 
     // Martian Women Refugee sprites (3 tribe color variants × 3 poses: wave, run1, run2)
     val martianWave: List<ImageBitmap>

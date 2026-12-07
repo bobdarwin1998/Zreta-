@@ -153,4 +153,48 @@ class MarsGameEngineTest {
             assertTrue("Missing codex id ${m.unlocksCodexId}", m.unlocksCodexId in codexIds)
         }
     }
+
+    @Test
+    fun directionalAimingSelectsMatchingPoseAndBulletSpawnsFromBarrelTip() {
+        val sound = RetroSoundEngine().apply { enabled = false }
+        val engine = MarsGameEngine(CampaignRepository.getMission(0), PlayerProgress(), sound)
+        // Settle onto Martian ground
+        repeat(15) { engine.step(1f / 60f, ControlInput(), 1200f, 610f) }
+
+        val directions = listOf(
+            Triple(0f, -1f, com.example.game.ZretaVisualPose.STAND_UP),
+            Triple(0.7f, -0.7f, com.example.game.ZretaVisualPose.STAND_UP_DIAG),
+            Triple(1f, 0f, com.example.game.ZretaVisualPose.STAND_FWD),
+            Triple(0.7f, 0.7f, com.example.game.ZretaVisualPose.STAND_DOWN_DIAG),
+            Triple(0f, 1f, com.example.game.ZretaVisualPose.STAND_DOWN),
+            Triple(-0.7f, -0.7f, com.example.game.ZretaVisualPose.STAND_UP_DIAG),
+            Triple(-1f, 0f, com.example.game.ZretaVisualPose.STAND_FWD)
+        )
+
+        for ((ax, ay, expectedPose) in directions) {
+            engine.projectiles.clear()
+            engine.player.isAiming = false
+            engine.player.aimHoldTimer = 0f
+            engine.player.fireCooldown = 0f
+            engine.step(
+                1f / 60f,
+                ControlInput(aimX = ax, aimY = ay, aimActive = true, fireHeld = true),
+                1200f,
+                610f
+            )
+            val resolved = com.example.game.ZretaPoseResolver.resolve(engine.player)
+            assertTrue("Expected $expectedPose for ($ax,$ay) got ${resolved.pose}", resolved.pose == expectedPose)
+
+            val bullet = engine.projectiles.firstOrNull()
+            assertTrue("Expected bullet spawned for ($ax,$ay)", bullet != null)
+            if (bullet != null) {
+                val (mx, my) = com.example.game.ZretaPoseResolver.muzzleWorldPos(engine.player)
+                // After 1 frame of movement (dt = 1/60s), bullet started directly at (mx, my)
+                val startX = bullet.x - bullet.vx * (1f / 60f)
+                val startY = bullet.y - bullet.vy * (1f / 60f)
+                assertTrue("Muzzle X mismatch: $startX vs $mx", kotlin.math.abs(startX - mx) < 1f)
+                assertTrue("Muzzle Y mismatch: $startY vs $my", kotlin.math.abs(startY - my) < 1f)
+            }
+        }
+    }
 }
