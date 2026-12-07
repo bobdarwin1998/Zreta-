@@ -70,6 +70,7 @@ class MarsCanvasRenderer(private val sprites: PixelSpriteBank) {
     ) = with(scope) {
         val w = size.width
         val h = size.height
+        if (w <= 0f || h <= 0f || !viewScale.isFinite() || viewScale <= 0f) return@with
         val t = engine.worldTime
         val camX = engine.cameraX
         val camY = engine.cameraY
@@ -168,6 +169,7 @@ class MarsCanvasRenderer(private val sprites: PixelSpriteBank) {
     fun drawAnimatedTitleScene(scope: DrawScope, time: Float, showHoveringZreta: Boolean = true) = with(scope) {
         val w = size.width
         val h = size.height
+        if (w <= 0f || h <= 0f) return@with
         val driftCam = time * 26f
         drawParallaxBackdrop(w, h, driftCam, time, SkyTheme.RED_CANYON)
 
@@ -220,7 +222,7 @@ class MarsCanvasRenderer(private val sprites: PixelSpriteBank) {
             drawImage(
                 image = sprite,
                 dstOffset = IntOffset(cx.roundToInt(), cy.roundToInt()),
-                dstSize = IntSize(spriteW.roundToInt(), spriteH.roundToInt()),
+                dstSize = IntSize(spriteW.roundToInt().coerceAtLeast(1), spriteH.roundToInt().coerceAtLeast(1)),
                 filterQuality = FilterQuality.None
             )
         }
@@ -491,13 +493,14 @@ class MarsCanvasRenderer(private val sprites: PixelSpriteBank) {
                 )
                 // Warm emerald sanctuary shield glow pulsing inside
                 val pulse = 0.65f + 0.35f * sin(t * 3.8f)
+                val glowRadius = (archW * 0.65f).coerceAtLeast(1f)
                 drawCircle(
                     brush = Brush.radialGradient(
                         listOf(SanctuaryEmerald.copy(alpha = 0.42f * pulse), Color.Transparent),
                         center = Offset(archLeft + archW * 0.5f, prop.y - archH * 0.42f),
-                        radius = archW * 0.65f
+                        radius = glowRadius
                     ),
-                    radius = archW * 0.65f,
+                    radius = glowRadius,
                     center = Offset(archLeft + archW * 0.5f, prop.y - archH * 0.42f)
                 )
                 // Bioluminescent emerald lantern crystals flanking archway
@@ -733,7 +736,8 @@ class MarsCanvasRenderer(private val sprites: PixelSpriteBank) {
                     strokeWidth = 3f,
                     pathEffect = PathEffect.dashPathEffect(floatArrayOf(12f, 10f))
                 )
-                drawCircle(CoreDangerRed.copy(alpha = 0.65f), 22f * (1f - e.bossLaserCharge), Offset(cx, cy))
+                val chargeRadius = 22f * (1f - e.bossLaserCharge).coerceIn(0.08f, 1f)
+                drawCircle(CoreDangerRed.copy(alpha = 0.65f), chargeRadius, Offset(cx, cy))
             } else if (e.bossLaserFire > 0f) {
                 val endX = cx + cos(e.bossLaserAngle) * 1000f
                 val endY = cy + sin(e.bossLaserAngle) * 1000f
@@ -879,13 +883,15 @@ class MarsCanvasRenderer(private val sprites: PixelSpriteBank) {
         facingRight: Boolean,
         colorFilter: ColorFilter? = null
     ) {
+        val safeW = drawW.roundToInt().coerceAtLeast(1)
+        val safeH = drawH.roundToInt().coerceAtLeast(1)
         val left = (cx - drawW / 2f).roundToInt()
         val top = (bottomY - drawH).roundToInt()
         if (facingRight) {
             drawImage(
                 image = image,
                 dstOffset = IntOffset(left, top),
-                dstSize = IntSize(drawW.roundToInt(), drawH.roundToInt()),
+                dstSize = IntSize(safeW, safeH),
                 filterQuality = FilterQuality.None,
                 colorFilter = colorFilter
             )
@@ -896,7 +902,7 @@ class MarsCanvasRenderer(private val sprites: PixelSpriteBank) {
                 drawImage(
                     image = image,
                     dstOffset = IntOffset(left, top),
-                    dstSize = IntSize(drawW.roundToInt(), drawH.roundToInt()),
+                    dstSize = IntSize(safeW, safeH),
                     filterQuality = FilterQuality.None,
                     colorFilter = colorFilter
                 )

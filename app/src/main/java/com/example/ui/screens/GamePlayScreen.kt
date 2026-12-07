@@ -156,11 +156,14 @@ fun GamePlayScreen(
         val canvasHeightPx = with(density) { maxHeight.toPx().coerceAtLeast(1f) }
         val isLandscape = maxWidth > maxHeight
 
-        // Responsive world zoom: keeps generous side-scrolling visibility in BOTH portrait and landscape!
+        // Responsive world zoom: keeps generous side-scrolling visibility across phones, tall 20:9 displays, foldables, and tablets
         val targetVisibleHeight = if (isLandscape) 610f else 820f
-        val viewScale = (canvasHeightPx / targetVisibleHeight).coerceIn(0.65f, 2.4f)
-        val viewWorldW = canvasWidthPx / viewScale
-        val viewWorldH = canvasHeightPx / viewScale
+        val minVisibleWidth = if (isLandscape) 680f else 480f
+        val scaleByHeight = canvasHeightPx / targetVisibleHeight
+        val scaleByWidth = canvasWidthPx / minVisibleWidth
+        val viewScale = minOf(scaleByHeight, scaleByWidth).coerceIn(0.45f, 6.0f)
+        val viewWorldW = (canvasWidthPx / viewScale).coerceAtLeast(1f)
+        val viewWorldH = (canvasHeightPx / viewScale).coerceAtLeast(1f)
 
         // Fixed-timestep 60fps simulation loop
         LaunchedEffect(engine, viewWorldW, viewWorldH) {
@@ -242,11 +245,12 @@ fun GamePlayScreen(
                         segments = 10,
                         height = 8.dp
                     )
+                    val safeMaxFuel = hud.maxFuel.coerceAtLeast(1f)
                     SegmentedGaugeBar(
-                        fraction = hud.fuel / hud.maxFuel.coerceAtLeast(1f),
+                        fraction = hud.fuel / safeMaxFuel,
                         fillColor = PlasmaCyan,
                         label = "JET FUEL",
-                        valueText = "${(hud.fuel / hud.maxFuel * 100f).toInt()}%",
+                        valueText = "${(hud.fuel / safeMaxFuel * 100f).toInt()}%",
                         segments = 10,
                         height = 8.dp
                     )
@@ -331,7 +335,8 @@ fun GamePlayScreen(
 
             // Boss HP bar (Mission 4)
             val bossFrac = hud.bossHpFrac
-            if (bossFrac != null && hud.bossName != null) {
+            val bossName = hud.bossName
+            if (bossFrac != null && bossName != null) {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -343,7 +348,7 @@ fun GamePlayScreen(
                     SegmentedGaugeBar(
                         fraction = bossFrac,
                         fillColor = CoreDangerRed,
-                        label = hud.bossName!!,
+                        label = bossName,
                         valueText = "${(bossFrac * 100).toInt()}%",
                         segments = 18,
                         height = 10.dp

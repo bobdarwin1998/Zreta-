@@ -270,7 +270,7 @@ fun SegmentedGaugeBar(
                     color = if (segAlpha > 0.05f) fillColor.copy(alpha = 0.28f + 0.72f * segAlpha)
                     else Color(0xFF281216),
                     topLeft = Offset(x, pad),
-                    size = Size(segW.coerceAtLeast(1f), size.height - pad * 2)
+                    size = Size(segW.coerceAtLeast(1f), (size.height - pad * 2).coerceAtLeast(1f))
                 )
             }
         }
@@ -347,7 +347,7 @@ fun MiniMilitiaJoystick(
                     val pointerId = down.id
                     val centerX = this.size.width / 2f
                     val centerY = this.size.height / 2f
-                    val maxRadius = (minOf(this.size.width, this.size.height) / 2f) * 0.72f
+                    val maxRadius = ((minOf(this.size.width, this.size.height) / 2f) * 0.72f).coerceAtLeast(1f)
 
                     fun updateFrom(pos: Offset) {
                         val dx = pos.x - centerX
@@ -387,6 +387,7 @@ fun MiniMilitiaJoystick(
         contentAlignment = Alignment.Center
     ) {
         Canvas(modifier = Modifier.size(size)) {
+            if (this.size.minDimension <= 6f) return@Canvas
             val r = this.size.minDimension / 2f
             val center = Offset(this.size.width / 2f, this.size.height / 2f)
             val maxR = r * 0.70f

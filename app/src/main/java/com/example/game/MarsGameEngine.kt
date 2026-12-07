@@ -76,6 +76,7 @@ class MarsGameEngine(
     private val rng = Random(mission.index * 1337 + 7)
     private var tapShootTimer: Float = 0f
     private var tapAimAngle: Float = 0f
+    private var hasSnappedCamera: Boolean = false
 
     private fun initialBanner(): String = when (mission.objectiveType) {
         MissionObjectiveType.ESCORT_TO_CAVE -> "SIGNAL MARTIAN WOMEN & REACH THE EAST SAFE CAVE!"
@@ -237,15 +238,38 @@ class MarsGameEngine(
         checkVictoryConditions()
 
         // Smooth predictive camera biased slightly toward aim direction
+        val safeViewW = if (viewWorldWidth.isFinite() && viewWorldWidth > 1f) viewWorldWidth else 480f
+        val safeViewH = if (viewWorldHeight.isFinite() && viewWorldHeight > 1f) viewWorldHeight else 820f
         val lookAheadX = cos(player.aimAngleRad) * (if (player.isAiming) 95f else 55f)
-        val targetCamX = (player.x + player.width / 2f + lookAheadX - viewWorldWidth * 0.44f)
-            .coerceIn(0f, (level.worldWidth - viewWorldWidth).coerceAtLeast(0f))
-        val targetCamY = (player.y + player.height * 0.5f - viewWorldHeight * 0.62f)
-            .coerceIn(LevelBuilder.WORLD_TOP - 40f, level.groundY + 125f - viewWorldHeight)
+        val maxCamX = (level.worldWidth - safeViewW).coerceAtLeast(0f)
+        val rawCamX = player.x + player.width / 2f + lookAheadX - safeViewW * 0.44f
+        val targetCamX = safeClamp(rawCamX, 0f, maxCamX)
 
-        val camLerp = (dt * 6.5f).coerceAtMost(1f)
-        cameraX += (targetCamX - cameraX) * camLerp
-        cameraY += (targetCamY - cameraY) * camLerp
+        val bottomMargin = if (safeViewH > safeViewW) 220f else 155f
+        val minCamY = LevelBuilder.WORLD_TOP - 40f
+        val maxCamY = level.groundY + bottomMargin - safeViewH
+        val rawCamY = player.y + player.height * 0.5f - safeViewH * 0.58f
+        val targetCamY = if (maxCamY <= minCamY) maxCamY else safeClamp(rawCamY, minCamY, maxCamY)
+
+        if (!hasSnappedCamera || !cameraX.isFinite() || !cameraY.isFinite()) {
+            cameraX = targetCamX
+            cameraY = targetCamY
+            hasSnappedCamera = true
+        } else {
+            val camLerp = (dt * 6.5f).coerceAtMost(1f)
+            cameraX += (targetCamX - cameraX) * camLerp
+            cameraY += (targetCamY - cameraY) * camLerp
+        }
+    }
+
+    private fun safeClamp(value: Float, minVal: Float, maxVal: Float): Float {
+        if (!value.isFinite()) return minVal
+        if (maxVal <= minVal) return maxVal
+        return when {
+            value < minVal -> minVal
+            value > maxVal -> maxVal
+            else -> value
+        }
     }
 
     private fun updatePlayer(dt: Float, input: ControlInput) {
@@ -682,8 +706,14 @@ class MarsGameEngine(
                         e.facingRight = e.vx >= 0f
                         e.vy = sin(worldTime * 2.8f + e.id) * 45f
                     }
-                    e.x = (e.x + e.vx * dt).coerceIn(e.patrolMinX - 180f, (e.patrolMaxX + 180f).coerceAtMost(level.worldWidth - e.width - 20f))
-                    e.y = (e.y + e.vy * dt).coerceIn(LevelBuilder.WORLD_TOP + 40f, level.groundY - e.height - 24f)
+                    val enemyMinX = (e.patrolMinX - 180f).coerceAtLeast(16f)
+                    val enemyMaxX = (e.patrolMaxX + 180f)
+                        .coerceAtMost(level.worldWidth - e.width - 20f)
+                        .coerceAtLeast(enemyMinX)
+                    val enemyMinY = LevelBuilder.WORLD_TOP + 40f
+                    val enemyMaxY = (level.groundY - e.height - 24f).coerceAtLeast(enemyMinY)
+                    e.x = (e.x + e.vx * dt).coerceIn(enemyMinX, enemyMaxX)
+                    e.y = (e.y + e.vy * dt).coerceIn(enemyMinY, enemyMaxY)
 
                     if (e.kind == EnemyKind.MERC_JETPACK && rng.nextFloat() < 0.45f) {
                         particles += Particle(
@@ -754,10 +784,14 @@ class MarsGameEngine(
             2 -> 170f
             else -> 215f
         }
+        val bossMinX = b.patrolMinX.coerceAtLeast(16f)
+        val bossMaxX = b.patrolMaxX.coerceAtLeast(bossMinX)
+        val bossMinY = LevelBuilder.WORLD_TOP + 80f
+        val bossMaxY = (level.groundY - b.height - 95f).coerceAtLeast(bossMinY)
         val desiredX = (px + sin(worldTime * (0.7f + b.bossPhase * 0.25f)) * 420f)
-            .coerceIn(b.patrolMinX, b.patrolMaxX)
+            .coerceIn(bossMinX, bossMaxX)
         val desiredY = (b.baseY + sin(worldTime * 1.7f) * 85f)
-            .coerceIn(LevelBuilder.WORLD_TOP + 80f, level.groundY - b.height - 95f)
+            .coerceIn(bossMinY, bossMaxY)
         b.vx = moveTowards(b.vx, ((desiredX - bx) * 1.4f).coerceIn(-speed, speed), 320f * dt)
         b.vy = moveTowards(b.vy, ((desiredY - by) * 1.4f).coerceIn(-160f, 160f), 300f * dt)
         b.x += b.vx * dt

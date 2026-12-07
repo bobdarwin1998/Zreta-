@@ -34,6 +34,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
@@ -73,9 +74,22 @@ fun StoryCutsceneScreen(
 ) {
     BackHandler { onBack() }
 
+    if (cutscene.lines.isEmpty()) {
+        LaunchedEffect(cutscene) { onFinish() }
+        return
+    }
+
     var lineIndex by remember(cutscene) { mutableIntStateOf(0) }
+    var finished by remember(cutscene) { mutableStateOf(false) }
     val currentLine = cutscene.lines.getOrElse(lineIndex) { cutscene.lines.last() }
     var visibleChars by remember(cutscene, lineIndex) { mutableIntStateOf(0) }
+
+    fun finishOnce() {
+        if (!finished) {
+            finished = true
+            onFinish()
+        }
+    }
 
     LaunchedEffect(cutscene, lineIndex) {
         visibleChars = 0
@@ -111,7 +125,7 @@ fun StoryCutsceneScreen(
         } else if (lineIndex < cutscene.lines.lastIndex) {
             lineIndex += 1
         } else {
-            onFinish()
+            finishOnce()
         }
     }
 
@@ -165,7 +179,7 @@ fun StoryCutsceneScreen(
                     text = stringResource(R.string.btn_skip),
                     icon = Icons.Filled.FastForward,
                     accentColor = MarsOchre,
-                    onClick = onFinish,
+                    onClick = { finishOnce() },
                     testTagName = "cutscene_skip_button"
                 )
             }
