@@ -1,0 +1,6 @@
+{
+  "name": "Zreta's Mars",
+  "description": "Offline 32-bit action-adventure game set on Mars 10 years after the AI Apocalypse. Use Mini Militia-style dual-stick jetpack controls to escort uprooted Martian women to safe caves, battle Zilonion mercenaries, repair your ship, and stop multi-trillionaire Zilone Jusk from draining the Martian core.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
